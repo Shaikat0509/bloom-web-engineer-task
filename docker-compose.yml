@@ -2,6 +2,21 @@
 # Usage:  docker compose up -d   →  site: http://localhost:8090   mail: http://localhost:8035
 # Credentials below are for local development only.
 
+# Shared WordPress settings, used by both the web container and WP-CLI so they behave the same.
+x-wp-env: &wp-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: wordpress
+  WORDPRESS_DB_PASSWORD: wordpress
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_DEBUG: 1
+  # Read from the git-ignored .env file in the project root (never committed).
+  HUBSPOT_ACCESS_TOKEN: ${HUBSPOT_ACCESS_TOKEN:-}
+  WORDPRESS_CONFIG_EXTRA: |
+    define( 'WP_DEBUG_LOG', true );
+    define( 'WP_DEBUG_DISPLAY', false );
+    define( 'WP_ENVIRONMENT_TYPE', 'local' );
+    define( 'BLOOM_HUBSPOT_TOKEN', getenv( 'HUBSPOT_ACCESS_TOKEN' ) ?: '' );
+
 services:
   db:
     image: mariadb:11
@@ -28,16 +43,7 @@ services:
         condition: service_healthy
     ports:
       - "8090:80"
-    environment:
-      WORDPRESS_DB_HOST: db
-      WORDPRESS_DB_USER: wordpress
-      WORDPRESS_DB_PASSWORD: wordpress
-      WORDPRESS_DB_NAME: wordpress
-      WORDPRESS_DEBUG: 1
-      WORDPRESS_CONFIG_EXTRA: |
-        define( 'WP_DEBUG_LOG', true );
-        define( 'WP_DEBUG_DISPLAY', false );
-        define( 'WP_ENVIRONMENT_TYPE', 'local' );
+    environment: *wp-env
     volumes:
       - wp_core:/var/www/html
       - ./bloom-intake:/var/www/html/wp-content/plugins/bloom-intake
@@ -50,11 +56,7 @@ services:
     user: "33:33"
     depends_on:
       - wordpress
-    environment:
-      WORDPRESS_DB_HOST: db
-      WORDPRESS_DB_USER: wordpress
-      WORDPRESS_DB_PASSWORD: wordpress
-      WORDPRESS_DB_NAME: wordpress
+    environment: *wp-env
     volumes:
       - wp_core:/var/www/html
       - ./bloom-intake:/var/www/html/wp-content/plugins/bloom-intake
