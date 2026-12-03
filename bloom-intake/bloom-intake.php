@@ -43,11 +43,28 @@ function create_table() {
 	global $wpdb;
 	$table = $wpdb->prefix . 'bloom_enquiries';
 
+	// [ORIGINAL] phone was an INTEGER column: leading zeros dropped (0412345678 → 412345678),
+	// input cut at the first space (0412 345 678 → 412), +61 numbers overflowed to 2147483647.
+	// $sql = "CREATE TABLE $table (
+	// 	id mediumint(9) NOT NULL AUTO_INCREMENT,
+	// 	name varchar(100) NOT NULL,
+	// 	email varchar(100) NOT NULL,
+	// 	phone int(11) NOT NULL,
+	// 	postcode varchar(10),
+	// 	funding_status varchar(50),
+	// 	funding_type varchar(50),
+	// 	call_time varchar(50),
+	// 	created_at datetime DEFAULT CURRENT_TIMESTAMP,
+	// 	PRIMARY KEY  (id)
+	// );";
+
+	// Shariful [FIX #12] START — phone is text. Numbers are stored normalised as +61XXXXXXXXX
+	// (12 chars); varchar(20) leaves headroom. dbDelta() sees the type change and ALTERs the column.
 	$sql = "CREATE TABLE $table (
 		id mediumint(9) NOT NULL AUTO_INCREMENT,
 		name varchar(100) NOT NULL,
 		email varchar(100) NOT NULL,
-		phone int(11) NOT NULL,
+		phone varchar(20) NOT NULL,
 		postcode varchar(10),
 		funding_status varchar(50),
 		funding_type varchar(50),
@@ -55,23 +72,116 @@ function create_table() {
 		created_at datetime DEFAULT CURRENT_TIMESTAMP,
 		PRIMARY KEY  (id)
 	);";
+	// Shariful [FIX #12] END
 
 	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	dbDelta( $sql );
+
+	// Shariful [FIX #12] START — repair what can be repaired, once, after the column is text.
+	bloom_intake_migrate_legacy_phones();
+	// Shariful [FIX #12] END
 }
-add_action( 'init', 'create_table' );
+
+// Shariful [FIX #13] START — create/upgrade the table only when needed.
+
+// Bump this whenever the CREATE TABLE statement in create_table() changes.
+define( 'BLOOM_INTAKE_DB_VERSION', '1.1.0' ); // 1.1.0: phone int(11) → varchar(20) (FIX #12).
+
+/**
+ * Create or upgrade the table and record which schema version is installed.
+ */
+function bloom_intake_install(): void {
+	create_table();
+	update_option( 'bloom_intake_db_version', BLOOM_INTAKE_DB_VERSION ); // Autoloaded: read with no extra query.
+}
+register_activation_hook( __FILE__, 'bloom_intake_install' );
+
+/**
+ * Activation hooks do not run when plugin files are simply replaced (FTP/git deploy, or the
+ * live site upgrading from 1.0.0), so also compare the stored version on each load. That is a
+ * string comparison against an autoloaded option: no query, no upgrade.php unless it differs.
+ */
+function bloom_intake_maybe_upgrade(): void {
+	if ( get_option( 'bloom_intake_db_version' ) !== BLOOM_INTAKE_DB_VERSION ) {
+		bloom_intake_install();
+	}
+}
+add_action( 'plugins_loaded', 'bloom_intake_maybe_upgrade' );
+// Shariful [FIX #13] END
+
+// Shariful [FIX #12] START — one-off repair of phone numbers saved by the old int(11) column.
+
+/**
+ * Repair legacy phone values that can be recovered with certainty.
+ *
+ * A 9-digit value starting 2, 3, 4, 7 or 8 can only be an Australian number whose leading 0
+ * was dropped by the integer column (0412345678 → 412345678), so it becomes +61412345678.
+ * Anything else (e.g. "412" or "2147483647") lost digits for good: it is left untouched and
+ * flagged in the admin list for staff to check with the client — never guessed.
+ *
+ * The UPDATE only matches the old 9-digit shape, so running it twice changes nothing; the
+ * option just avoids repeating the query.
+ */
+function bloom_intake_migrate_legacy_phones(): void {
+	if ( get_option( 'bloom_intake_legacy_phones_repaired' ) ) {
+		return;
+	}
+	global $wpdb;
+	$table = $wpdb->prefix . 'bloom_enquiries';
+	$wpdb->query( "UPDATE {$table} SET phone = CONCAT( '+61', phone ) WHERE phone REGEXP '^[2-478][0-9]{8}$'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- no user input; table name only.
+	update_option( 'bloom_intake_legacy_phones_repaired', 1, false ); // false = don't autoload on every page.
+}
+
+/**
+ * Whether a stored phone is in the normalised +61 format (false for unrepairable legacy values).
+ */
+function bloom_intake_phone_is_valid( string $phone ): bool {
+	return 1 === preg_match( '/^\+61[2-478]\d{8}$/', $phone );
+}
+// Shariful [FIX #12] END
+
+// [ORIGINAL] Ran dbDelta() on EVERY request (front end, admin, AJAX, cron): loads the large
+// upgrade.php and queries the table structure (DESCRIBE / SHOW INDEX) each time.
+// Replaced by bloom_intake_install() / bloom_intake_maybe_upgrade() above (FIX #13).
+// add_action( 'init', 'create_table' );
 
 
 /* -------------------------------------------------------------------------
  * Assets
  * ---------------------------------------------------------------------- */
 
+// [ORIGINAL] Loaded on EVERY page, form or not: jQuery 1.12.4 (2016, known XSS issues) from a
+// third-party CDN, render-blocking in <head>, duplicating WordPress's own jQuery and sending
+// every visitor's IP to code.jquery.com; plus bloom-intake.js, which doesn't exist (404).
+// Nothing in the plugin uses jQuery. ?ver= was WordPress's version, so plugin updates
+// never busted the browser cache.
+// function bloom_assets() {
+// 	wp_enqueue_script( 'jquery-cdn', 'https://code.jquery.com/jquery-1.12.4.min.js' );
+// 	wp_enqueue_style( 'bloom-intake', plugin_dir_url( __FILE__ ) . 'bloom-intake.css' );
+// 	wp_enqueue_script( 'bloom-intake', plugin_dir_url( __FILE__ ) . 'bloom-intake.js' );
+// }
+// add_action( 'wp_enqueue_scripts', 'bloom_assets' );
+
+// Shariful [FIX #14] START — no jQuery, no missing file, and the stylesheet only where the form is.
+
+// Plugin version for asset cache-busting (?ver=). Bump on every release.
+define( 'BLOOM_INTAKE_VERSION', '1.1.0' );
+
+/**
+ * Register (not enqueue) the stylesheet, and enqueue it in <head> only when the current page's
+ * content contains [bloom_intake]. Loading it in <head> (not later from the shortcode) avoids
+ * a flash of unstyled form / layout shift.
+ */
 function bloom_assets() {
-	wp_enqueue_script( 'jquery-cdn', 'https://code.jquery.com/jquery-1.12.4.min.js' );
-	wp_enqueue_style( 'bloom-intake', plugin_dir_url( __FILE__ ) . 'bloom-intake.css' );
-	wp_enqueue_script( 'bloom-intake', plugin_dir_url( __FILE__ ) . 'bloom-intake.js' );
+	wp_register_style( 'bloom-intake', plugin_dir_url( __FILE__ ) . 'bloom-intake.css', array(), BLOOM_INTAKE_VERSION );
+
+	$post = get_post();
+	if ( is_singular() && $post && has_shortcode( $post->post_content, 'bloom_intake' ) ) {
+		wp_enqueue_style( 'bloom-intake' );
+	}
 }
 add_action( 'wp_enqueue_scripts', 'bloom_assets' );
+// Shariful [FIX #14] END
 
 
 /* -------------------------------------------------------------------------
@@ -330,6 +440,11 @@ function bloom_intake_field_error( array $errors, string $field ): void {
 // Shariful [FIX #11] START — capture bloom_form()'s output and return it, so WordPress places the
 // form exactly where [bloom_intake] sits in the page content.
 function bloom_intake_shortcode(): string {
+	// Shariful [FIX #14] START — fallback for places bloom_assets() can't see in advance (a widget,
+	// a template, another post type's field). Enqueueing twice is harmless; WordPress dedupes.
+	wp_enqueue_style( 'bloom-intake' );
+	// Shariful [FIX #14] END
+
 	ob_start();
 	bloom_form();
 	return (string) ob_get_clean();
@@ -433,6 +548,12 @@ function handle_form() {
 	}
 	// Shariful [FIX #9] END
 
+	// Shariful [FIX #12] START — store one consistent format (+61XXXXXXXXX) however it was typed,
+	// so the admin list, team email, CSV and HubSpot all show the same, dialable number.
+	// Validation above guarantees this returns a non-empty value.
+	$data['phone'] = bloom_intake_normalise_phone( $data['phone'] );
+	// Shariful [FIX #12] END
+
 	// Shariful [FIX #1] START (continued)
 	// $wpdb->insert() escapes every value through prepared placeholders, so input can never
 	// change the SQL statement itself.
@@ -492,8 +613,19 @@ function handle_form() {
 
 	// Shariful [FIX #10] START — only a flag in the URL, no personal data. (How the redirect URL is
 	// built — referer handling, wp_safe_redirect — is fixed separately in FIX #15.)
-	header( 'Location: ' . $_SERVER['HTTP_REFERER'] . '?bloom_sent=1' );
+	// [ORIGINAL, superseded by FIX #15] Built the target from the raw Referer header, which the
+	// client controls or omits: "?" was appended even when the URL already had a query string
+	// (/get-started/?utm_source=fb?bloom_sent=1), a missing Referer sent the visitor to
+	// "?bloom_sent=1" with no host, and header() let a forged Referer redirect off-site.
+	// header( 'Location: ' . $_SERVER['HTTP_REFERER'] . '?bloom_sent=1' );
 	// Shariful [FIX #10] END
+
+	// Shariful [FIX #15] START — the form posts back to its own page (no action attribute), so the
+	// request URI IS the form page: no need to trust the Referer at all. add_query_arg() adds the
+	// flag correctly whether or not a query string exists, and wp_safe_redirect() only allows
+	// this site's host (anything else falls back to the admin URL) and sends a proper 302.
+	wp_safe_redirect( add_query_arg( 'bloom_sent', '1', wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wp_safe_redirect() sanitises and validates the target.
+	// Shariful [FIX #15] END
 	exit;
 }
 
@@ -549,6 +681,26 @@ function bloom_intake_notify_team( array $data ): bool {
 }
 // Shariful [FIX #8] END
 
+// Shariful [FIX #16] START — HubSpot keeps first and last name separately.
+
+/**
+ * Split a full name into [ first, last ]: the last word is the surname, everything before it
+ * the first name(s) — "Mary Anne Smith" → [ "Mary Anne", "Smith" ]. A single word becomes the
+ * first name with an empty surname. (The form has one "Full name" field, so this is a best
+ * effort; multi-word surnames like "van der Berg" can be corrected in HubSpot.)
+ *
+ * @return string[] Two strings: first name, last name.
+ */
+function bloom_intake_split_name( string $full_name ): array {
+	$parts = preg_split( '/\s+/', trim( $full_name ), -1, PREG_SPLIT_NO_EMPTY );
+	if ( count( $parts ) < 2 ) {
+		return array( $parts[0] ?? '', '' );
+	}
+	$last = array_pop( $parts );
+	return array( implode( ' ', $parts ), $last );
+}
+// Shariful [FIX #16] END
+
 // Shariful [FIX #7] START — background HubSpot sync with retries (runs on WP-Cron).
 
 /**
@@ -583,20 +735,60 @@ function bloom_intake_hubspot_sync( $enquiry_id, $attempt = 1 ): void {
 		return;
 	}
 
+	// [ORIGINAL, superseded by FIX #16] "Create contact" only: a returning client's email already
+	// exists in HubSpot, so this got 409 Conflict and their new enquiry never reached the CRM.
+	// The whole name went into firstname.
+	// $response = wp_remote_post(
+	// 	'https://api.hubapi.com/crm/v3/objects/contacts',
+	// 	array(
+	// 		'timeout' => 15, // Runs in the background now, but still don't hang a cron worker.
+	// 		'headers' => array(
+	// 			'Authorization' => 'Bearer ' . $token,
+	// 			'Content-Type'  => 'application/json',
+	// 		),
+	// 		'body'    => wp_json_encode(
+	// 			array(
+	// 				'properties' => array(
+	// 					'email'     => $row->email,
+	// 					'firstname' => $row->name,
+	// 					'phone'     => $row->phone,
+	// 				),
+	// 			)
+	// 		),
+	// 	)
+	// );
+	//
+	// $code = (int) wp_remote_retrieve_response_code( $response ); // 0 when the request itself failed.
+	// if ( 201 === $code ) {
+	// 	return; // Created.
+	// }
+
+	// Shariful [FIX #16] START — create OR update the contact, matched by email (HubSpot upsert),
+	// so new and returning clients both sync. One request, no "search then create" race.
+	list( $first_name, $last_name ) = bloom_intake_split_name( $row->name );
+
 	$response = wp_remote_post(
-		'https://api.hubapi.com/crm/v3/objects/contacts',
+		'https://api.hubapi.com/crm/v3/objects/contacts/batch/upsert',
 		array(
-			'timeout' => 15, // Runs in the background now, but still don't hang a cron worker.
+			'timeout' => 15, // Runs in the background, but still don't hang a cron worker.
 			'headers' => array(
 				'Authorization' => 'Bearer ' . $token,
 				'Content-Type'  => 'application/json',
 			),
 			'body'    => wp_json_encode(
 				array(
-					'properties' => array(
-						'email'     => $row->email,
-						'firstname' => $row->name,
-						'phone'     => $row->phone,
+					'inputs' => array(
+						array(
+							'idProperty' => 'email',      // Match on email…
+							'id'         => $row->email,  // …this one.
+							'properties' => array(
+								'email'     => $row->email,
+								'firstname' => $first_name,
+								'lastname'  => $last_name,
+								'phone'     => $row->phone, // +61 format since FIX #12.
+								'zip'       => (string) $row->postcode,
+							),
+						),
 					),
 				)
 			),
@@ -604,11 +796,21 @@ function bloom_intake_hubspot_sync( $enquiry_id, $attempt = 1 ): void {
 	);
 
 	$code = (int) wp_remote_retrieve_response_code( $response ); // 0 when the request itself failed.
-	if ( 201 === $code ) {
-		return; // Created.
+	if ( 200 === $code ) {
+		return; // Created or updated (status COMPLETE).
 	}
+	// Shariful [FIX #16] END
 
 	$reason    = is_wp_error( $response ) ? $response->get_error_message() : "HTTP {$code}";
+	// Shariful [FIX #16] START — add HubSpot's own explanation to the log (e.g. invalid property),
+	// so a permanent failure can be diagnosed. Only the message field, capped, not the whole body.
+	if ( ! is_wp_error( $response ) ) {
+		$api_error = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( is_array( $api_error ) && ! empty( $api_error['message'] ) ) {
+			$reason .= ': ' . substr( (string) $api_error['message'], 0, 200 );
+		}
+	}
+	// Shariful [FIX #16] END
 	$retryable = is_wp_error( $response ) || 429 === $code || $code >= 500;
 
 	// Delay before the next attempt: 1 min, 5 min, 15 min, 1 h → 5 attempts in total.
@@ -697,12 +899,20 @@ function bloom_admin_page() {
 		// [ORIGINAL] Stored XSS: visitor-submitted values were printed raw into the admin screen.
 		// echo '<tr><td>' . $row->name . '</td><td>' . $row->email . '</td><td>' . $row->phone . '</td><td>' . $row->funding_status . ' / ' . $row->funding_type . '</td><td>' . $row->created_at . '</td></tr>';
 
+		// Shariful [FIX #12] START — mark phone numbers the old int column damaged beyond repair,
+		// so staff know to confirm them with the client (by email) instead of dialling a wrong number.
+		$phone_cell = esc_html( $row->phone );
+		if ( ! bloom_intake_phone_is_valid( $row->phone ) ) {
+			$phone_cell .= ' <strong style="color:#b32d2e">' . esc_html__( '(incomplete — please confirm with client)', 'bloom-intake' ) . '</strong>';
+		}
+		// Shariful [FIX #12] END
+
 		// Shariful [FIX #3] START — escape every value at output time. The data comes from the public
 		// form, so it must be treated as untrusted even after sanitising on input.
 		echo '<tr>'
 			. '<td>' . esc_html( $row->name ) . '</td>'
 			. '<td>' . esc_html( $row->email ) . '</td>'
-			. '<td>' . esc_html( $row->phone ) . '</td>'
+			. '<td>' . $phone_cell . '</td>' // Escaped above (FIX #12).
 			. '<td>' . esc_html( $row->funding_status . ' / ' . $row->funding_type ) . '</td>'
 			. '<td>' . esc_html( $row->created_at ) . '</td>'
 			. '</tr>';
