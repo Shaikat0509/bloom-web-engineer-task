@@ -24,7 +24,15 @@ function bloom_intake_hubspot_token(): string {
 }
 // Shariful [FIX #4] END
 
-define( 'BLOOM_NOTIFY_EMAIL', 'intake@bloomhomeservices.example' );
+// [ORIGINAL] Fixed in code; a second define() elsewhere (e.g. wp-config.php) would trigger a warning.
+// define( 'BLOOM_NOTIFY_EMAIL', 'intake@bloomhomeservices.example' );
+
+// Shariful [FIX #8] START — default recipient, overridable in wp-config.php or via the
+// 'bloom_intake_notify_email' filter.
+if ( ! defined( 'BLOOM_NOTIFY_EMAIL' ) ) {
+	define( 'BLOOM_NOTIFY_EMAIL', 'intake@bloomhomeservices.example' );
+}
+// Shariful [FIX #8] END
 
 
 /* -------------------------------------------------------------------------
@@ -71,10 +79,24 @@ add_action( 'wp_enqueue_scripts', 'bloom_assets' );
  * ---------------------------------------------------------------------- */
 
 function bloom_form() {
-	if ( isset( $_GET['sent'] ) ) {
-		echo '<div class="bloom-success">Thanks ' . $_GET['name'] . '! We will call you soon.</div>';
+	// [ORIGINAL] Reflected XSS: ?name= from the URL was echoed unescaped, so a crafted link like
+	// /get-started/?sent=1&name=<script>…</script> ran the attacker's script on Bloom's site.
+	// if ( isset( $_GET['sent'] ) ) {
+	// 	echo '<div class="bloom-success">Thanks ' . $_GET['name'] . '! We will call you soon.</div>';
+	// }
+
+	// Shariful [FIX #10] START — fixed, escaped text; nothing from the URL is printed. The form is
+	// not shown again after a successful send, so the client can't submit twice by accident.
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only switches which static message is shown.
+	if ( isset( $_GET['bloom_sent'] ) ) {
+		echo '<div class="bloom-success" role="status">' . esc_html__( 'Thank you! Your enquiry has been sent. We will call you soon.', 'bloom-intake' ) . '</div>';
+		return;
 	}
-	?>
+	// Shariful [FIX #10] END
+	/*
+	[ORIGINAL] No nonce, no way to show errors, input lost on a failed submit, options without
+	values. (Kept as a PHP comment so it is not rendered.)
+
 	<form method="post" class="bloom-form">
 		<label>Full name</label>
 		<input type="text" name="name">
@@ -113,9 +135,207 @@ function bloom_form() {
 
 		<input type="submit" name="bloom_submit" value="Send">
 	</form>
+	*/
+
+	// Shariful [FIX #9] START — nonce, inline errors, and the visitor's input kept after a failed
+	// submit. Every value printed back is escaped.
+	$state   = bloom_intake_form_state();
+	$errors  = $state['errors'];
+	$values  = wp_parse_args(
+		$state['values'],
+		array(
+			'name'           => '',
+			'email'          => '',
+			'phone'          => '',
+			'postcode'       => '',
+			'funding_status' => 'Not yet assessed',
+			'funding_type'   => 'Support at Home',
+			'call_time'      => 'Morning',
+			'consent'        => false,
+		)
+	);
+	$choices = bloom_intake_choices();
+
+	if ( $errors ) {
+		echo '<div class="bloom-errors" role="alert">';
+		echo esc_html( $errors['form'] ?? __( 'Please correct the fields marked below.', 'bloom-intake' ) );
+		echo '</div>';
+	}
+	?>
+	<form method="post" class="bloom-form">
+		<?php wp_nonce_field( 'bloom_intake_submit', 'bloom_intake_nonce' ); ?>
+
+		<label>Full name</label>
+		<input type="text" name="bloom_name" value="<?php echo esc_attr( $values['name'] ); ?>">
+		<?php bloom_intake_field_error( $errors, 'name' ); ?>
+
+		<label>Email</label>
+		<input type="text" name="bloom_email" value="<?php echo esc_attr( $values['email'] ); ?>">
+		<?php bloom_intake_field_error( $errors, 'email' ); ?>
+
+		<label>Phone</label>
+		<input type="text" name="bloom_phone" value="<?php echo esc_attr( $values['phone'] ); ?>">
+		<?php bloom_intake_field_error( $errors, 'phone' ); ?>
+
+		<label>Postcode</label>
+		<input type="text" name="bloom_postcode" value="<?php echo esc_attr( $values['postcode'] ); ?>">
+		<?php bloom_intake_field_error( $errors, 'postcode' ); ?>
+
+		<label>Funding status</label>
+		<?php bloom_intake_select( 'bloom_funding_status', $choices['funding_status'], $values['funding_status'] ); ?>
+		<?php bloom_intake_field_error( $errors, 'funding_status' ); ?>
+
+		<!-- TODO: funding type should only show when status = Approved -->
+		<label>Funding type</label>
+		<?php bloom_intake_select( 'bloom_funding_type', $choices['funding_type'], $values['funding_type'] ); ?>
+		<?php bloom_intake_field_error( $errors, 'funding_type' ); ?>
+
+		<label>Best time to call</label>
+		<?php bloom_intake_select( 'bloom_call_time', $choices['call_time'], $values['call_time'] ); ?>
+		<?php bloom_intake_field_error( $errors, 'call_time' ); ?>
+
+		<input type="checkbox" name="bloom_consent" value="1" <?php checked( $values['consent'] ); ?>> I agree to be contacted
+		<?php bloom_intake_field_error( $errors, 'consent' ); ?>
+
+		<input type="submit" name="bloom_submit" value="Send">
+	</form>
 	<?php
+	// Shariful [FIX #9] END
 }
-add_shortcode( 'bloom_intake', 'bloom_form' );
+
+// Shariful [FIX #9] START — form helpers: allowed values, request state, validation.
+
+/**
+ * The only values the dropdowns may submit (stored value => visible label).
+ * Stored values stay in English so existing data and HubSpot keep matching.
+ */
+function bloom_intake_choices(): array {
+	return array(
+		'funding_status' => array(
+			'Not yet assessed'  => __( 'Not yet assessed', 'bloom-intake' ),
+			'Assessment booked' => __( 'Assessment booked', 'bloom-intake' ),
+			'Approved'          => __( 'Approved', 'bloom-intake' ),
+		),
+		'funding_type'   => array(
+			'Support at Home' => __( 'Support at Home', 'bloom-intake' ),
+			'Private'         => __( 'Private', 'bloom-intake' ),
+			'Other'           => __( 'Other', 'bloom-intake' ),
+		),
+		'call_time'      => array(
+			'Morning'   => __( 'Morning', 'bloom-intake' ),
+			'Afternoon' => __( 'Afternoon', 'bloom-intake' ),
+		),
+	);
+}
+
+/**
+ * Carries validation errors and the submitted values from the handler (runs early) to the
+ * shortcode (renders later) within the same request.
+ *
+ * @param array|null $new Pass to store; omit to read.
+ */
+function bloom_intake_form_state( ?array $new = null ): array {
+	static $state = array(
+		'errors' => array(),
+		'values' => array(),
+	);
+	if ( null !== $new ) {
+		$state = $new;
+	}
+	return $state;
+}
+
+/**
+ * Normalise an Australian phone number to +61 format, or return '' if it is not one.
+ * Accepts mobiles and landlines written as 0412 345 678, 04-1234-5678, (02) 9876 5432,
+ * +61 412 345 678 or 61412345678.
+ */
+function bloom_intake_normalise_phone( string $phone ): string {
+	$compact = preg_replace( '/[\s\-().]/', '', $phone );
+	if ( preg_match( '/^(?:\+?61|0)([2-478]\d{8})$/', (string) $compact, $m ) ) {
+		return '+61' . $m[1];
+	}
+	return '';
+}
+
+/**
+ * Server-side validation. Returns field => message; empty array means valid.
+ *
+ * @param array $data    Sanitised enquiry fields.
+ * @param bool  $consent Whether the consent box was ticked.
+ */
+function bloom_intake_validate( array $data, bool $consent ): array {
+	$errors  = array();
+	$choices = bloom_intake_choices();
+
+	if ( '' === $data['name'] ) {
+		$errors['name'] = __( 'Please enter your full name.', 'bloom-intake' );
+	} elseif ( mb_strlen( $data['name'] ) > 100 ) {
+		$errors['name'] = __( 'Please shorten your name to 100 characters or fewer.', 'bloom-intake' );
+	}
+
+	if ( ! is_email( $data['email'] ) || strlen( $data['email'] ) > 100 ) {
+		$errors['email'] = __( 'Please enter a valid email address, e.g. name@example.com.', 'bloom-intake' );
+	}
+
+	if ( '' === bloom_intake_normalise_phone( $data['phone'] ) ) {
+		$errors['phone'] = __( 'Please enter an Australian phone number, e.g. 0412 345 678 or 02 9876 5432.', 'bloom-intake' );
+	}
+
+	if ( ! preg_match( '/^\d{4}$/', $data['postcode'] ) ) {
+		$errors['postcode'] = __( 'Please enter your 4-digit postcode.', 'bloom-intake' );
+	}
+
+	foreach ( array( 'funding_status', 'call_time' ) as $field ) {
+		if ( ! isset( $choices[ $field ][ $data[ $field ] ] ) ) {
+			$errors[ $field ] = __( 'Please choose an option from the list.', 'bloom-intake' );
+		}
+	}
+	if ( '' !== $data['funding_type'] && ! isset( $choices['funding_type'][ $data['funding_type'] ] ) ) {
+		$errors['funding_type'] = __( 'Please choose an option from the list.', 'bloom-intake' );
+	}
+
+	if ( ! $consent ) {
+		$errors['consent'] = __( 'Please tick the box so we can contact you.', 'bloom-intake' );
+	}
+
+	return $errors;
+}
+
+/**
+ * Print a dropdown whose options come from the allow-list, keeping the chosen value.
+ */
+function bloom_intake_select( string $name, array $options, string $current ): void {
+	echo '<select name="' . esc_attr( $name ) . '">';
+	foreach ( $options as $value => $label ) {
+		echo '<option value="' . esc_attr( $value ) . '"' . selected( $current, $value, false ) . '>' . esc_html( $label ) . '</option>';
+	}
+	echo '</select>';
+}
+
+/**
+ * Print the error message for one field, if there is one.
+ */
+function bloom_intake_field_error( array $errors, string $field ): void {
+	if ( isset( $errors[ $field ] ) ) {
+		echo '<p class="bloom-field-error">' . esc_html( $errors[ $field ] ) . '</p>';
+	}
+}
+// Shariful [FIX #9] END
+// [ORIGINAL] Shortcode callbacks must RETURN their HTML. bloom_form() echoes it, so it was printed
+// the moment WordPress processed the shortcode — before the theme had output the header or the
+// page heading (with block themes, before <!DOCTYPE html> itself).
+// add_shortcode( 'bloom_intake', 'bloom_form' );
+
+// Shariful [FIX #11] START — capture bloom_form()'s output and return it, so WordPress places the
+// form exactly where [bloom_intake] sits in the page content.
+function bloom_intake_shortcode(): string {
+	ob_start();
+	bloom_form();
+	return (string) ob_get_clean();
+}
+add_shortcode( 'bloom_intake', 'bloom_intake_shortcode' );
+// Shariful [FIX #11] END
 
 
 /* -------------------------------------------------------------------------
@@ -130,7 +350,7 @@ add_shortcode( 'bloom_intake', 'bloom_form' );
  * sanitize_* functions never receive an array, which would raise a TypeError on PHP 8.
  */
 function bloom_intake_post_string( string $key ): string {
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce check is added in a later fix.
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- handle_form() verifies the nonce before using any field (FIX #9).
 	if ( ! isset( $_POST[ $key ] ) || ! is_string( $_POST[ $key ] ) ) {
 		return '';
 	}
@@ -145,12 +365,25 @@ function handle_form() {
 
 	// Shariful [FIX #4] START — read the token from configuration instead of a global.
 	global $wpdb;
-	$hubspot_token = bloom_intake_hubspot_token();
+	// The token is read where it is used: bloom_intake_hubspot_sync() (see FIX #7).
 	// Shariful [FIX #4] END
 
 	if ( ! isset( $_POST['bloom_submit'] ) ) {
 		return;
 	}
+
+	// Shariful [FIX #9] START — CSRF protection: only accept submissions that carry a valid nonce
+	// from our own form. Checked before any input is used.
+	if ( ! wp_verify_nonce( bloom_intake_post_string( 'bloom_intake_nonce' ), 'bloom_intake_submit' ) ) {
+		bloom_intake_form_state(
+			array(
+				'errors' => array( 'form' => __( 'Your session expired. Please check your details and send the form again.', 'bloom-intake' ) ),
+				'values' => array(),
+			)
+		);
+		return;
+	}
+	// Shariful [FIX #9] END
 
 	$table = $wpdb->prefix . 'bloom_enquiries';
 
@@ -163,52 +396,242 @@ function handle_form() {
 	// );
 
 	// Shariful [FIX #1] START — sanitise every field, then insert with a prepared statement.
+	// (Form fields carry a "bloom_" prefix since FIX #9: a field called "name" collides with
+	// WordPress's reserved "name" query var, which WP also reads from POST → 404 on re-display.)
 	$data = array(
-		'name'           => sanitize_text_field( bloom_intake_post_string( 'name' ) ),
-		'email'          => sanitize_email( bloom_intake_post_string( 'email' ) ),
-		'phone'          => sanitize_text_field( bloom_intake_post_string( 'phone' ) ),
-		'postcode'       => sanitize_text_field( bloom_intake_post_string( 'postcode' ) ),
-		'funding_status' => sanitize_text_field( bloom_intake_post_string( 'funding_status' ) ),
-		'funding_type'   => sanitize_text_field( bloom_intake_post_string( 'funding_type' ) ),
-		'call_time'      => sanitize_text_field( bloom_intake_post_string( 'call_time' ) ),
+		'name'           => sanitize_text_field( bloom_intake_post_string( 'bloom_name' ) ),
+		'email'          => sanitize_email( bloom_intake_post_string( 'bloom_email' ) ),
+		'phone'          => sanitize_text_field( bloom_intake_post_string( 'bloom_phone' ) ),
+		'postcode'       => sanitize_text_field( bloom_intake_post_string( 'bloom_postcode' ) ),
+		'funding_status' => sanitize_text_field( bloom_intake_post_string( 'bloom_funding_status' ) ),
+		'funding_type'   => sanitize_text_field( bloom_intake_post_string( 'bloom_funding_type' ) ),
+		'call_time'      => sanitize_text_field( bloom_intake_post_string( 'bloom_call_time' ) ),
 	);
+	// Shariful [FIX #1] END
 
+	// Shariful [FIX #9] START — server-side validation. Nothing is saved, emailed or sent to
+	// HubSpot unless every field passes; on failure the form is shown again with messages
+	// and the visitor's input (so they don't have to retype everything).
+	$consent = '' !== bloom_intake_post_string( 'bloom_consent' );
+	$errors  = bloom_intake_validate( $data, $consent );
+	if ( $errors ) {
+		// Re-read each field with sanitize_text_field() rather than reusing $data: sanitize_email()
+		// empties a mistyped address, and the visitor should see what they typed so they can fix it.
+		$values = array();
+		foreach ( array_keys( $data ) as $field ) {
+			$values[ $field ] = sanitize_text_field( bloom_intake_post_string( 'bloom_' . $field ) );
+		}
+		$values['consent'] = $consent;
+
+		bloom_intake_form_state(
+			array(
+				'errors' => $errors,
+				'values' => $values,
+			)
+		);
+		return;
+	}
+	// Shariful [FIX #9] END
+
+	// Shariful [FIX #1] START (continued)
 	// $wpdb->insert() escapes every value through prepared placeholders, so input can never
 	// change the SQL statement itself.
 	$wpdb->insert( $table, $data, array( '%s', '%s', '%s', '%s', '%s', '%s', '%s' ) );
 	// Shariful [FIX #1] END
 
-	// Send to HubSpot
+	// [ORIGINAL] HubSpot was called inside the visitor's request (up to 30 s), and any non-201
+	// answer killed the page with wp_die(), showing HubSpot's raw error body to the client.
+	// The team email below was never reached, so nobody knew the enquiry existed.
+	// // Send to HubSpot
+	// $response = wp_remote_post(
+	// 	'https://api.hubapi.com/crm/v3/objects/contacts',
+	// 	array(
+	// 		'timeout' => 30,
+	// 		'headers' => array(
+	// 			'Authorization' => 'Bearer ' . $hubspot_token,
+	// 			'Content-Type'  => 'application/json',
+	// 		),
+	// 		'body'    => json_encode(
+	// 			array(
+	// 				'properties' => array(
+	// 					'email'     => $_POST['email'],
+	// 					'firstname' => $_POST['name'],
+	// 					'phone'     => $_POST['phone'],
+	// 				),
+	// 			)
+	// 		),
+	// 	)
+	// );
+	//
+	// if ( wp_remote_retrieve_response_code( $response ) != 201 ) {
+	// 	wp_die( 'Something went wrong. HubSpot error: ' . wp_remote_retrieve_body( $response ) );
+	// }
+
+	// Shariful [FIX #7] START — the enquiry is already saved above. Hand HubSpot to a background
+	// job, so an outage can never block, break or lose the client's submission.
+	if ( $wpdb->insert_id ) {
+		bloom_intake_queue_hubspot_sync( (int) $wpdb->insert_id );
+	} else {
+		error_log( 'Bloom Intake: enquiry could not be saved: ' . $wpdb->last_error ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+	}
+	// Shariful [FIX #7] END
+
+	// [ORIGINAL] PHP mail() goes straight to the server's sendmail and skips WordPress's mailer,
+	// so SMTP plugins (which hook into wp_mail/PHPMailer) never saw these emails.
+	// // Notify the team
+	// mail( BLOOM_NOTIFY_EMAIL, 'New enquiry', 'New enquiry from ' . $_POST['name'] );
+
+	// Shariful [FIX #8] START — send through wp_mail() so the site's SMTP plugin delivers it.
+	bloom_intake_notify_team( $data );
+	// Shariful [FIX #8] END
+
+	// [ORIGINAL] Put the client's name in the URL (personal data in browser history, server logs
+	// and analytics) and fed the reflected XSS above. "name" is also a reserved WordPress query
+	// var, so the thank-you page itself returned a 404.
+	// header( 'Location: ' . $_SERVER['HTTP_REFERER'] . '?sent=1&name=' . $_POST['name'] );
+
+	// Shariful [FIX #10] START — only a flag in the URL, no personal data. (How the redirect URL is
+	// built — referer handling, wp_safe_redirect — is fixed separately in FIX #15.)
+	header( 'Location: ' . $_SERVER['HTTP_REFERER'] . '?bloom_sent=1' );
+	// Shariful [FIX #10] END
+	exit;
+}
+
+// Shariful [FIX #8] START — team notification via wp_mail().
+
+/**
+ * Email the Bloom team about a new enquiry.
+ *
+ * Uses wp_mail(), so whatever mail setup the site has (SMTP plugin, transactional email
+ * service) is respected. The recipient can be changed without editing the plugin:
+ *     add_filter( 'bloom_intake_notify_email', fn() => 'team@example.com' );
+ *
+ * @param array $data Sanitised enquiry fields.
+ * @return bool Whether WordPress accepted the email for delivery.
+ */
+function bloom_intake_notify_team( array $data ): bool {
+	$to = apply_filters( 'bloom_intake_notify_email', BLOOM_NOTIFY_EMAIL );
+
+	/* translators: %s: client's name. */
+	$subject = sprintf( __( 'New enquiry from %s', 'bloom-intake' ), $data['name'] );
+
+	// Plain-text body (wp_mail's default), so no HTML escaping is needed; the team gets
+	// everything needed to call back without logging in.
+	$body = implode(
+		"\n",
+		array(
+			__( 'A new enquiry was submitted on the website.', 'bloom-intake' ),
+			'',
+			__( 'Name:', 'bloom-intake' ) . ' ' . $data['name'],
+			__( 'Email:', 'bloom-intake' ) . ' ' . $data['email'],
+			__( 'Phone:', 'bloom-intake' ) . ' ' . $data['phone'],
+			__( 'Postcode:', 'bloom-intake' ) . ' ' . $data['postcode'],
+			__( 'Funding status:', 'bloom-intake' ) . ' ' . $data['funding_status'],
+			__( 'Funding type:', 'bloom-intake' ) . ' ' . $data['funding_type'],
+			__( 'Best time to call:', 'bloom-intake' ) . ' ' . $data['call_time'],
+			'',
+			__( 'All enquiries:', 'bloom-intake' ) . ' ' . admin_url( 'admin.php?page=bloom-enquiries' ),
+		)
+	);
+
+	// Reply-To lets the team answer the client directly. The address has been through
+	// sanitize_email(), so it cannot carry extra header lines.
+	$headers = array();
+	if ( is_email( $data['email'] ) ) {
+		$headers[] = 'Reply-To: ' . $data['email'];
+	}
+
+	$sent = wp_mail( $to, $subject, $body, $headers );
+	if ( ! $sent ) {
+		error_log( 'Bloom Intake: new-enquiry email could not be sent to ' . $to ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+	}
+	return $sent;
+}
+// Shariful [FIX #8] END
+
+// Shariful [FIX #7] START — background HubSpot sync with retries (runs on WP-Cron).
+
+/**
+ * Schedule the HubSpot sync for a saved enquiry to run as soon as WP-Cron next fires.
+ */
+function bloom_intake_queue_hubspot_sync( int $enquiry_id ): void {
+	wp_schedule_single_event( time(), 'bloom_intake_hubspot_sync', array( $enquiry_id, 1 ) );
+}
+
+/**
+ * Send one saved enquiry to HubSpot. Temporary failures (network error, 429 rate limit,
+ * 5xx outage) are retried with back-off; permanent ones (other 4xx) are logged, not retried.
+ *
+ * @param int $enquiry_id Row ID in the enquiries table.
+ * @param int $attempt    1 for the first try.
+ */
+function bloom_intake_hubspot_sync( $enquiry_id, $attempt = 1 ): void {
+	global $wpdb;
+	$enquiry_id = (int) $enquiry_id;
+	$attempt    = (int) $attempt;
+
+	$row = $wpdb->get_row(
+		$wpdb->prepare( "SELECT * FROM {$wpdb->prefix}bloom_enquiries WHERE id = %d", $enquiry_id ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+	);
+	if ( ! $row ) {
+		return; // Enquiry deleted in the meantime: nothing to sync.
+	}
+
+	$token = bloom_intake_hubspot_token();
+	if ( '' === $token ) {
+		error_log( "Bloom Intake: HubSpot token not configured; enquiry #{$enquiry_id} not synced." ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		return;
+	}
+
 	$response = wp_remote_post(
 		'https://api.hubapi.com/crm/v3/objects/contacts',
 		array(
-			'timeout' => 30,
+			'timeout' => 15, // Runs in the background now, but still don't hang a cron worker.
 			'headers' => array(
-				'Authorization' => 'Bearer ' . $hubspot_token,
+				'Authorization' => 'Bearer ' . $token,
 				'Content-Type'  => 'application/json',
 			),
-			'body'    => json_encode(
+			'body'    => wp_json_encode(
 				array(
 					'properties' => array(
-						'email'     => $_POST['email'],
-						'firstname' => $_POST['name'],
-						'phone'     => $_POST['phone'],
+						'email'     => $row->email,
+						'firstname' => $row->name,
+						'phone'     => $row->phone,
 					),
 				)
 			),
 		)
 	);
 
-	if ( wp_remote_retrieve_response_code( $response ) != 201 ) {
-		wp_die( 'Something went wrong. HubSpot error: ' . wp_remote_retrieve_body( $response ) );
+	$code = (int) wp_remote_retrieve_response_code( $response ); // 0 when the request itself failed.
+	if ( 201 === $code ) {
+		return; // Created.
 	}
 
-	// Notify the team
-	mail( BLOOM_NOTIFY_EMAIL, 'New enquiry', 'New enquiry from ' . $_POST['name'] );
+	$reason    = is_wp_error( $response ) ? $response->get_error_message() : "HTTP {$code}";
+	$retryable = is_wp_error( $response ) || 429 === $code || $code >= 500;
 
-	header( 'Location: ' . $_SERVER['HTTP_REFERER'] . '?sent=1&name=' . $_POST['name'] );
-	exit;
+	// Delay before the next attempt: 1 min, 5 min, 15 min, 1 h → 5 attempts in total.
+	$backoff = array( 1 => MINUTE_IN_SECONDS, 2 => 5 * MINUTE_IN_SECONDS, 3 => 15 * MINUTE_IN_SECONDS, 4 => HOUR_IN_SECONDS );
+
+	if ( $retryable && isset( $backoff[ $attempt ] ) ) {
+		wp_schedule_single_event( time() + $backoff[ $attempt ], 'bloom_intake_hubspot_sync', array( $enquiry_id, $attempt + 1 ) );
+		error_log( "Bloom Intake: HubSpot sync for enquiry #{$enquiry_id} failed on attempt {$attempt} ({$reason}); retry scheduled." ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		return;
+	}
+
+	// Gave up: the enquiry is still safe in the database (and the team was emailed).
+	error_log( "Bloom Intake: HubSpot sync for enquiry #{$enquiry_id} gave up after attempt {$attempt} ({$reason})." ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+	/**
+	 * Fires when an enquiry could not be sent to HubSpot, so a site can alert someone.
+	 *
+	 * @param int                     $enquiry_id Enquiry row ID.
+	 * @param array|WP_Error          $response   Last HTTP response.
+	 */
+	do_action( 'bloom_intake_hubspot_sync_failed', $enquiry_id, $response );
 }
+add_action( 'bloom_intake_hubspot_sync', 'bloom_intake_hubspot_sync', 10, 2 );
+// Shariful [FIX #7] END
 add_action( 'init', 'handle_form' );
 
 
