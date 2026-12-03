@@ -1,0 +1,63 @@
+/*
+Theme Name: Bloom
+Description: Lightweight block theme for Bloom Home Services. System fonts, no page builder, no jQuery; built for older visitors (large text, strong contrast, big buttons, click-to-call).
+Author: Shariful
+Version: 1.0.0
+Requires at least: 6.6
+Tested up to: 7.1
+Requires PHP: 8.1
+License: GPL-2.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: bloom
+*/
+
+/*
+ * Almost all styling lives in theme.json (WordPress turns it into one small inline stylesheet).
+ * This file holds the few rules theme.json can't express. It is enqueued by functions.php.
+ */
+
+/* Keyboard focus: a thick, high-contrast ring on everything focusable (WCAG 2.4.7 / 2.4.11). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+	outline: 3px solid var(--wp--preset--color--focus);
+	outline-offset: 3px;
+}
+
+/* Header: site name left, click-to-call right; wraps on very small screens. */
+.bloom-header .bloom-call .wp-block-button__link { white-space: nowrap; }
+
+/* Hero image: the width/height attributes reserve the space before it loads (no layout jump). */
+.bloom-hero-media img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	border-radius: 12px;
+}
+
+/* Telephone links read as a number, not a sentence, and never break across lines. */
+a[href^="tel:"] { white-space: nowrap; }
+
+/* The intake form (plugin markup, theme look): match the theme's buttons and type. */
+.bloom-form .bloom-submit {
+	width: 100%;
+	min-height: 52px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--wp--preset--color--primary);
+	color: var(--wp--preset--color--base);
+	font-size: var(--wp--preset--font-size--medium);
+}
+.bloom-form .bloom-submit:hover { background: var(--wp--preset--color--primary-dark); }
+@media (min-width: 600px) {
+	.bloom-form .bloom-submit { width: auto; }
+}
+
+/* FAQ: comfortable spacing between question/answer pairs. */
+.bloom-faq h3 { margin-block-start: var(--wp--preset--spacing--40); }
+.bloom-faq h3 + p { margin-block-start: var(--wp--preset--spacing--10); }
+
+/* Respect "reduce motion" (no smooth scrolling for people who turned animation off). */
+@media (prefers-reduced-motion: no-preference) {
+	html { scroll-behavior: smooth; }
+}
