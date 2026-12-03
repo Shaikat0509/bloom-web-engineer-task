@@ -238,11 +238,30 @@ function bloom_admin_page() {
 	global $wpdb;
 	$table = $wpdb->prefix . 'bloom_enquiries';
 
-	$search = isset( $_GET['s'] ) ? $_GET['s'] : '';
-	$rows   = $wpdb->get_results( "SELECT * FROM $table WHERE name LIKE '%$search%' ORDER BY id DESC" );
+	// [ORIGINAL] SQL injection: the raw ?s= value was pasted into the query.
+	// $search = isset( $_GET['s'] ) ? $_GET['s'] : '';
+	// $rows   = $wpdb->get_results( "SELECT * FROM $table WHERE name LIKE '%$search%' ORDER BY id DESC" );
+
+	// Shariful [FIX #6] START — sanitise the search term and run it through a prepared statement.
+	// esc_like() escapes % and _ so they are matched literally instead of acting as wildcards;
+	// prepare() then quotes the whole value, so it can never change the SQL.
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search on an admin screen.
+	$search = isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+	$rows   = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT * FROM {$table} WHERE name LIKE %s ORDER BY id DESC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is $wpdb->prefix + a constant string.
+			'%' . $wpdb->esc_like( $search ) . '%'
+		)
+	);
+	// Shariful [FIX #6] END
 
 	echo '<div class="wrap"><h1>Enquiries</h1>';
-	echo '<form><input type="hidden" name="page" value="bloom-enquiries"><input name="s" value="' . $search . '"> <button>Search</button></form>';
+	// [ORIGINAL] Reflected XSS: the search term was echoed back into the value attribute unescaped.
+	// echo '<form><input type="hidden" name="page" value="bloom-enquiries"><input name="s" value="' . $search . '"> <button>Search</button></form>';
+
+	// Shariful [FIX #6] START — escape the term for an HTML attribute before echoing it back.
+	echo '<form><input type="hidden" name="page" value="bloom-enquiries"><input name="s" value="' . esc_attr( $search ) . '"> <button>Search</button></form>';
+	// Shariful [FIX #6] END
 	// [ORIGINAL] Public front-end URL with no nonce — anyone could open it.
 	// echo '<a href="' . home_url( '?bloom_export=1' ) . '">Export CSV</a>';
 
