@@ -2,8 +2,21 @@
 /**
  * Plugin Name: Bloom Intake Form
  * Description: New client intake form for Bloom Home Services. Saves enquiries and sends them to HubSpot.
- * Version: 1.0.0
+ * Version: 1.1.0
+ * Requires at least: 6.4
+ * Tested up to: 7.1
+ * Requires PHP: 8.1
  * Author: Previous Developer
+ * License: GPL-2.0-or-later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain: bloom-intake
+ * Domain Path: /languages
+ *
+ * [ORIGINAL] The header stopped at Name / Description / Version 1.0.0 / Author.
+ * Shariful [FIX #22] — added Requires at least, Tested up to, Requires PHP (8.1, so WordPress
+ * refuses to activate it on older PHP instead of crashing), License + License URI (GPL, as
+ * WordPress requires), Text Domain (for translations, FIX #23), and bumped Version to 1.1.0
+ * to match BLOOM_INTAKE_VERSION.
  *
  * NOTE FOR CANDIDATES: This plugin was written by a previous developer and is live on the
  * Bloom website. The client says "it mostly works" but they have had complaints.
@@ -21,6 +34,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 // Shariful [FIX #21] END
+
+// Shariful [FIX #23] START — load translations. WordPress loads the .mo/.l10n.php files for
+// "bloom-intake" from wp-content/languages/plugins/ (e.g. installed by Loco Translate) and, via
+// this call, from the plugin's own /languages folder. The template is languages/bloom-intake.pot.
+function bloom_intake_load_textdomain(): void {
+	load_plugin_textdomain( 'bloom-intake', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+}
+add_action( 'init', 'bloom_intake_load_textdomain' );
+// Shariful [FIX #23] END
 
 // HubSpot settings
 // [ORIGINAL] Private app token hard-coded in the plugin (value redacted here on purpose —
@@ -298,12 +320,36 @@ function bloom_intake_render_form() {
 	);
 	$choices = bloom_intake_choices();
 
+	// [ORIGINAL, superseded by FIX #25] One generic sentence; screen-reader and keyboard users had to
+	// hunt through the form to find which fields were wrong.
+	// if ( $errors ) {
+	// 	echo '<div class="bloom-errors" role="alert">';
+	// 	echo esc_html( $errors['form'] ?? __( 'Please correct the fields marked below.', 'bloom-intake' ) );
+	// 	echo '</div>';
+	// }
+
+	// Shariful [FIX #25] START — error summary: announced on load (role="alert") and listing every
+	// problem as a link that jumps straight to the field (pattern from the GOV.UK Design System).
 	if ( $errors ) {
 		echo '<div class="bloom-errors" role="alert">';
-		echo esc_html( $errors['form'] ?? __( 'Please correct the fields marked below.', 'bloom-intake' ) );
+		echo '<p>' . esc_html( $errors['form'] ?? __( 'Please correct the fields marked below.', 'bloom-intake' ) ) . '</p>';
+		$field_errors = array_diff_key( $errors, array( 'form' => true ) );
+		if ( $field_errors ) {
+			echo '<ul>';
+			foreach ( $field_errors as $field => $message ) {
+				echo '<li><a href="#' . esc_attr( 'bloom-intake-' . $field ) . '">' . esc_html( $message ) . '</a></li>';
+			}
+			echo '</ul>';
+		}
 		echo '</div>';
 	}
+	// Shariful [FIX #25] END
 	?>
+	<?php
+	/*
+	[ORIGINAL, superseded by FIX #23] Labels, the consent text and the button were hard-coded English,
+	so the form could not be translated. (Kept as a PHP comment so it is not rendered.)
+
 	<form method="post" class="bloom-form">
 		<?php wp_nonce_field( 'bloom_intake_submit', 'bloom_intake_nonce' ); ?>
 
@@ -341,8 +387,120 @@ function bloom_intake_render_form() {
 
 		<input type="submit" name="bloom_submit" value="Send">
 	</form>
-	<?php
+	*/
 	// Shariful [FIX #9] END
+
+	// Shariful [FIX #23] START — same form, every visible string translatable (text domain bloom-intake).
+	/*
+	[ORIGINAL, superseded by FIX #25] Labels not linked to their fields, generic input types, no
+	autocomplete or required, an unlabelled consent checkbox, and errors not tied to their fields.
+
+	<form method="post" class="bloom-form">
+		<?php wp_nonce_field( 'bloom_intake_submit', 'bloom_intake_nonce' ); ?>
+
+		<label><?php esc_html_e( 'Full name', 'bloom-intake' ); ?></label>
+		<input type="text" name="bloom_name" value="<?php echo esc_attr( $values['name'] ); ?>">
+		<?php bloom_intake_field_error( $errors, 'name' ); ?>
+
+		<label><?php esc_html_e( 'Email', 'bloom-intake' ); ?></label>
+		<input type="text" name="bloom_email" value="<?php echo esc_attr( $values['email'] ); ?>">
+		<?php bloom_intake_field_error( $errors, 'email' ); ?>
+
+		<label><?php esc_html_e( 'Phone', 'bloom-intake' ); ?></label>
+		<input type="text" name="bloom_phone" value="<?php echo esc_attr( $values['phone'] ); ?>">
+		<?php bloom_intake_field_error( $errors, 'phone' ); ?>
+
+		<label><?php esc_html_e( 'Postcode', 'bloom-intake' ); ?></label>
+		<input type="text" name="bloom_postcode" value="<?php echo esc_attr( $values['postcode'] ); ?>">
+		<?php bloom_intake_field_error( $errors, 'postcode' ); ?>
+
+		<label><?php esc_html_e( 'Funding status', 'bloom-intake' ); ?></label>
+		<?php bloom_intake_select( 'bloom_funding_status', $choices['funding_status'], $values['funding_status'] ); ?>
+		<?php bloom_intake_field_error( $errors, 'funding_status' ); ?>
+
+		<!-- TODO: funding type should only show when status = Approved -->
+		<label><?php esc_html_e( 'Funding type', 'bloom-intake' ); ?></label>
+		<?php bloom_intake_select( 'bloom_funding_type', $choices['funding_type'], $values['funding_type'] ); ?>
+		<?php bloom_intake_field_error( $errors, 'funding_type' ); ?>
+
+		<label><?php esc_html_e( 'Best time to call', 'bloom-intake' ); ?></label>
+		<?php bloom_intake_select( 'bloom_call_time', $choices['call_time'], $values['call_time'] ); ?>
+		<?php bloom_intake_field_error( $errors, 'call_time' ); ?>
+
+		<input type="checkbox" name="bloom_consent" value="1" <?php checked( $values['consent'] ); ?>> <?php esc_html_e( 'I agree to be contacted', 'bloom-intake' ); ?>
+		<?php bloom_intake_field_error( $errors, 'consent' ); ?>
+
+		<input type="submit" name="bloom_submit" value="<?php esc_attr_e( 'Send', 'bloom-intake' ); ?>">
+	</form>
+	*/
+	// Shariful [FIX #23] END
+
+	// Shariful [FIX #25] START — accessible form. Every control has a <label for> / id pair (clicking
+	// the label focuses the field; screen readers read the label), the right input type and
+	// autocomplete token (mobile keyboards, browser autofill — easier for older visitors), `required`,
+	// and errors/hints tied to their field with aria-describedby + aria-invalid. `novalidate` turns off
+	// the browser's pop-up bubbles (they vanish and aren't read reliably) so the server's inline
+	// messages are the single, consistent source of errors.
+	?>
+	<form method="post" class="bloom-form" novalidate>
+		<?php wp_nonce_field( 'bloom_intake_submit', 'bloom_intake_nonce' ); ?>
+
+		<p class="bloom-form-note"><?php esc_html_e( 'All fields are required unless marked optional.', 'bloom-intake' ); ?></p>
+
+		<div class="bloom-field">
+			<label for="bloom-intake-name"><?php esc_html_e( 'Full name', 'bloom-intake' ); ?></label>
+			<input type="text" id="bloom-intake-name" name="bloom_name" value="<?php echo esc_attr( $values['name'] ); ?>" autocomplete="name" maxlength="100" required<?php bloom_intake_aria( $errors, 'name' ); ?>>
+			<?php bloom_intake_field_error( $errors, 'name' ); ?>
+		</div>
+
+		<div class="bloom-field">
+			<label for="bloom-intake-email"><?php esc_html_e( 'Email', 'bloom-intake' ); ?></label>
+			<input type="email" id="bloom-intake-email" name="bloom_email" value="<?php echo esc_attr( $values['email'] ); ?>" autocomplete="email" maxlength="100" spellcheck="false" required<?php bloom_intake_aria( $errors, 'email' ); ?>>
+			<?php bloom_intake_field_error( $errors, 'email' ); ?>
+		</div>
+
+		<div class="bloom-field">
+			<label for="bloom-intake-phone"><?php esc_html_e( 'Phone', 'bloom-intake' ); ?></label>
+			<p class="bloom-hint" id="bloom-intake-phone-hint"><?php esc_html_e( 'Australian mobile or landline, e.g. 0412 345 678 or 02 9876 5432', 'bloom-intake' ); ?></p>
+			<input type="tel" id="bloom-intake-phone" name="bloom_phone" value="<?php echo esc_attr( $values['phone'] ); ?>" autocomplete="tel" maxlength="20" required<?php bloom_intake_aria( $errors, 'phone', 'bloom-intake-phone-hint' ); ?>>
+			<?php bloom_intake_field_error( $errors, 'phone' ); ?>
+		</div>
+
+		<div class="bloom-field">
+			<label for="bloom-intake-postcode"><?php esc_html_e( 'Postcode', 'bloom-intake' ); ?></label>
+			<input type="text" id="bloom-intake-postcode" name="bloom_postcode" value="<?php echo esc_attr( $values['postcode'] ); ?>" class="bloom-input-short" inputmode="numeric" autocomplete="postal-code" maxlength="4" required<?php bloom_intake_aria( $errors, 'postcode' ); ?>>
+			<?php bloom_intake_field_error( $errors, 'postcode' ); ?>
+		</div>
+
+		<div class="bloom-field">
+			<label for="bloom-intake-funding_status"><?php esc_html_e( 'Funding status', 'bloom-intake' ); ?></label>
+			<?php bloom_intake_select( 'bloom_funding_status', $choices['funding_status'], $values['funding_status'], $errors, 'funding_status' ); ?>
+			<?php bloom_intake_field_error( $errors, 'funding_status' ); ?>
+		</div>
+
+		<!-- TODO: funding type should only show when status = Approved -->
+		<div class="bloom-field">
+			<label for="bloom-intake-funding_type"><?php esc_html_e( 'Funding type (optional)', 'bloom-intake' ); ?></label>
+			<?php bloom_intake_select( 'bloom_funding_type', $choices['funding_type'], $values['funding_type'], $errors, 'funding_type', false ); ?>
+			<?php bloom_intake_field_error( $errors, 'funding_type' ); ?>
+		</div>
+
+		<div class="bloom-field">
+			<label for="bloom-intake-call_time"><?php esc_html_e( 'Best time to call', 'bloom-intake' ); ?></label>
+			<?php bloom_intake_select( 'bloom_call_time', $choices['call_time'], $values['call_time'], $errors, 'call_time' ); ?>
+			<?php bloom_intake_field_error( $errors, 'call_time' ); ?>
+		</div>
+
+		<div class="bloom-field bloom-consent">
+			<input type="checkbox" id="bloom-intake-consent" name="bloom_consent" value="1" <?php checked( $values['consent'] ); ?> required<?php bloom_intake_aria( $errors, 'consent' ); ?>>
+			<label for="bloom-intake-consent"><?php esc_html_e( 'I agree to be contacted', 'bloom-intake' ); ?></label>
+			<?php bloom_intake_field_error( $errors, 'consent' ); ?>
+		</div>
+
+		<input type="submit" class="bloom-submit" name="bloom_submit" value="<?php esc_attr_e( 'Send', 'bloom-intake' ); ?>">
+	</form>
+	<?php
+	// Shariful [FIX #25] END
 }
 
 // Shariful [FIX #9] START — form helpers: allowed values, request state, validation.
@@ -444,11 +602,47 @@ function bloom_intake_validate( array $data, bool $consent ): array {
 	return $errors;
 }
 
+// [ORIGINAL, superseded by FIX #25] The dropdown had no id (so no <label for>), no `required`
+// and no link to its error message; the error <p> had no id to point at.
+// /**
+//  * Print a dropdown whose options come from the allow-list, keeping the chosen value.
+//  */
+// function bloom_intake_select( string $name, array $options, string $current ): void {
+// 	echo '<select name="' . esc_attr( $name ) . '">';
+// 	foreach ( $options as $value => $label ) {
+// 		echo '<option value="' . esc_attr( $value ) . '"' . selected( $current, $value, false ) . '>' . esc_html( $label ) . '</option>';
+// 	}
+// 	echo '</select>';
+// }
+//
+// /**
+//  * Print the error message for one field, if there is one.
+//  */
+// function bloom_intake_field_error( array $errors, string $field ): void {
+// 	if ( isset( $errors[ $field ] ) ) {
+// 		echo '<p class="bloom-field-error">' . esc_html( $errors[ $field ] ) . '</p>';
+// 	}
+// }
+// Shariful [FIX #9] END
+
+// Shariful [FIX #25] START — accessible versions of the form helpers.
+
 /**
  * Print a dropdown whose options come from the allow-list, keeping the chosen value.
+ * The id is "bloom-intake-{field}", matching its <label for>.
+ *
+ * @param string $name     Field name attribute.
+ * @param array  $options  Stored value => visible label.
+ * @param string $current  Selected value.
+ * @param array  $errors   Validation errors (field => message).
+ * @param string $field    Field key, used for the id and the error link.
+ * @param bool   $required Whether to mark the dropdown as required.
  */
-function bloom_intake_select( string $name, array $options, string $current ): void {
-	echo '<select name="' . esc_attr( $name ) . '">';
+function bloom_intake_select( string $name, array $options, string $current, array $errors = array(), string $field = '', bool $required = true ): void {
+	$field = '' !== $field ? $field : $name;
+	echo '<select id="' . esc_attr( 'bloom-intake-' . $field ) . '" name="' . esc_attr( $name ) . '"' . ( $required ? ' required' : '' );
+	bloom_intake_aria( $errors, $field );
+	echo '>';
 	foreach ( $options as $value => $label ) {
 		echo '<option value="' . esc_attr( $value ) . '"' . selected( $current, $value, false ) . '>' . esc_html( $label ) . '</option>';
 	}
@@ -456,14 +650,32 @@ function bloom_intake_select( string $name, array $options, string $current ): v
 }
 
 /**
- * Print the error message for one field, if there is one.
+ * Print aria-describedby (hint and/or error) and aria-invalid for a field, so a screen reader reads
+ * the hint and the error message together with the label when the field gets focus.
+ *
+ * @param array  $errors  Validation errors.
+ * @param string $field   Field key.
+ * @param string $hint_id Optional id of a hint paragraph.
+ */
+function bloom_intake_aria( array $errors, string $field, string $hint_id = '' ): void {
+	$describedby = array_filter( array( $hint_id, isset( $errors[ $field ] ) ? 'bloom-intake-' . $field . '-error' : '' ) );
+	if ( $describedby ) {
+		echo ' aria-describedby="' . esc_attr( implode( ' ', $describedby ) ) . '"';
+	}
+	if ( isset( $errors[ $field ] ) ) {
+		echo ' aria-invalid="true"';
+	}
+}
+
+/**
+ * Print the error message for one field, if there is one. The id lets the field point at it.
  */
 function bloom_intake_field_error( array $errors, string $field ): void {
 	if ( isset( $errors[ $field ] ) ) {
-		echo '<p class="bloom-field-error">' . esc_html( $errors[ $field ] ) . '</p>';
+		echo '<p class="bloom-field-error" id="' . esc_attr( 'bloom-intake-' . $field . '-error' ) . '">' . esc_html( $errors[ $field ] ) . '</p>';
 	}
 }
-// Shariful [FIX #9] END
+// Shariful [FIX #25] END
 // [ORIGINAL] Shortcode callbacks must RETURN their HTML. bloom_form() echoes it, so it was printed
 // the moment WordPress processed the shortcode — before the theme had output the header or the
 // page heading (with block themes, before <!DOCTYPE html> itself).
@@ -915,7 +1127,11 @@ function bloom_intake_admin_menu() {
 	// [ORIGINAL, superseded by FIX #20] Pointed at the old page callback name.
 	// add_menu_page( 'Enquiries', 'Enquiries', 'manage_options', 'bloom-enquiries', 'bloom_admin_page' );
 	// Shariful [FIX #20] START — prefixed name (menu slug unchanged, so admin URLs stay the same).
-	add_menu_page( 'Enquiries', 'Enquiries', 'manage_options', 'bloom-enquiries', 'bloom_intake_admin_page' );
+	// [ORIGINAL, superseded by FIX #23] Page and menu titles hard-coded in English.
+	// add_menu_page( 'Enquiries', 'Enquiries', 'manage_options', 'bloom-enquiries', 'bloom_intake_admin_page' );
+	// Shariful [FIX #23] START — translatable.
+	add_menu_page( __( 'Enquiries', 'bloom-intake' ), __( 'Enquiries', 'bloom-intake' ), 'manage_options', 'bloom-enquiries', 'bloom_intake_admin_page' );
+	// Shariful [FIX #23] END
 	// Shariful [FIX #20] END
 	// Shariful [FIX #5] END
 }
@@ -1005,26 +1221,49 @@ function bloom_intake_admin_page() {
 		. '</div><br class="clear"></div>';
 	// Shariful [FIX #19] END
 
-	echo '<div class="wrap"><h1>Enquiries</h1>';
+	// [ORIGINAL] Heading hard-coded in English.
+	// echo '<div class="wrap"><h1>Enquiries</h1>';
+	// Shariful [FIX #23] START — translatable.
+	echo '<div class="wrap"><h1>' . esc_html__( 'Enquiries', 'bloom-intake' ) . '</h1>';
+	// Shariful [FIX #23] END
 	// [ORIGINAL] Reflected XSS: the search term was echoed back into the value attribute unescaped.
 	// echo '<form><input type="hidden" name="page" value="bloom-enquiries"><input name="s" value="' . $search . '"> <button>Search</button></form>';
 
 	// Shariful [FIX #6] START — escape the term for an HTML attribute before echoing it back.
-	echo '<form><input type="hidden" name="page" value="bloom-enquiries"><input name="s" value="' . esc_attr( $search ) . '"> <button>Search</button></form>';
+	// [ORIGINAL, superseded by FIX #23] Button text hard-coded in English.
+	// echo '<form><input type="hidden" name="page" value="bloom-enquiries"><input name="s" value="' . esc_attr( $search ) . '"> <button>Search</button></form>';
+	// Shariful [FIX #23] START — translatable.
+	// [ORIGINAL, superseded by FIX #25] The search box had no label (screen readers announced just "edit text").
+	// echo '<form><input type="hidden" name="page" value="bloom-enquiries"><input name="s" value="' . esc_attr( $search ) . '"> <button>' . esc_html__( 'Search', 'bloom-intake' ) . '</button></form>';
+	// Shariful [FIX #23] END
+
+	// Shariful [FIX #25] START — labelled search box (label visually hidden with WP's screen-reader-text class).
+	echo '<form><input type="hidden" name="page" value="bloom-enquiries">'
+		. '<label class="screen-reader-text" for="bloom-intake-search">' . esc_html__( 'Search enquiries by name', 'bloom-intake' ) . '</label>'
+		. '<input type="search" id="bloom-intake-search" name="s" value="' . esc_attr( $search ) . '"> <button class="button">' . esc_html__( 'Search', 'bloom-intake' ) . '</button></form>';
+	// Shariful [FIX #25] END
 	// Shariful [FIX #6] END
 	// [ORIGINAL] Public front-end URL with no nonce — anyone could open it.
 	// echo '<a href="' . home_url( '?bloom_export=1' ) . '">Export CSV</a>';
 
 	// Shariful [FIX #2] START — link to the protected admin-post.php handler, signed with a nonce.
 	$export_url = wp_nonce_url( admin_url( 'admin-post.php?action=bloom_intake_export' ), 'bloom_intake_export' );
-	echo '<a href="' . esc_url( $export_url ) . '">Export CSV</a>';
+	// [ORIGINAL, superseded by FIX #23] Link text hard-coded in English.
+	// echo '<a href="' . esc_url( $export_url ) . '">Export CSV</a>';
+	// Shariful [FIX #23] START — translatable.
+	echo '<a href="' . esc_url( $export_url ) . '">' . esc_html__( 'Export CSV', 'bloom-intake' ) . '</a>';
+	// Shariful [FIX #23] END
 	// Shariful [FIX #2] END
 	// [ORIGINAL, superseded by FIX #19] Table opened with no count, pagination or empty state.
 	// echo '<table class="widefat"><tr><th>Name</th><th>Email</th><th>Phone</th><th>Funding</th><th>Date</th></tr>';
 
 	// Shariful [FIX #19] START — count + page links above and below the table, and an empty state.
 	echo $tablenav; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
-	echo '<table class="widefat striped"><tr><th>Name</th><th>Email</th><th>Phone</th><th>Funding</th><th>Date</th></tr>';
+	// [ORIGINAL, superseded by FIX #23] Column headings hard-coded in English.
+	// echo '<table class="widefat striped"><tr><th>Name</th><th>Email</th><th>Phone</th><th>Funding</th><th>Date</th></tr>';
+	// Shariful [FIX #23] START — translatable.
+	echo '<table class="widefat striped"><tr><th>' . esc_html__( 'Name', 'bloom-intake' ) . '</th><th>' . esc_html__( 'Email', 'bloom-intake' ) . '</th><th>' . esc_html__( 'Phone', 'bloom-intake' ) . '</th><th>' . esc_html__( 'Funding', 'bloom-intake' ) . '</th><th>' . esc_html__( 'Date', 'bloom-intake' ) . '</th></tr>';
+	// Shariful [FIX #23] END
 	if ( ! $rows ) {
 		echo '<tr><td colspan="5">' . esc_html__( 'No enquiries found.', 'bloom-intake' ) . '</td></tr>';
 	}

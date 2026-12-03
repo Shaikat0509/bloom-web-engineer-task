@@ -1,0 +1,270 @@
+# Copyright (C) 2026 Previous Developer
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Bloom Intake Form 1.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/bloom-intake\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-03T14:02:53+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: bloom-intake\n"
+
+#. Plugin Name of the plugin
+#: bloom-intake.php
+msgid "Bloom Intake Form"
+msgstr ""
+
+#. Description of the plugin
+#: bloom-intake.php
+msgid "New client intake form for Bloom Home Services. Saves enquiries and sends them to HubSpot."
+msgstr ""
+
+#. Author of the plugin
+#: bloom-intake.php
+msgid "Previous Developer"
+msgstr ""
+
+#: bloom-intake.php:256
+msgid "Thank you! Your enquiry has been sent. We will call you soon."
+msgstr ""
+
+#: bloom-intake.php:335
+msgid "Please correct the fields marked below."
+msgstr ""
+
+#: bloom-intake.php:448
+msgid "All fields are required unless marked optional."
+msgstr ""
+
+#: bloom-intake.php:451
+msgid "Full name"
+msgstr ""
+
+#: bloom-intake.php:457
+#: bloom-intake.php:1265
+#: bloom-intake.php:1348
+msgid "Email"
+msgstr ""
+
+#: bloom-intake.php:463
+#: bloom-intake.php:1265
+#: bloom-intake.php:1349
+msgid "Phone"
+msgstr ""
+
+#: bloom-intake.php:464
+msgid "Australian mobile or landline, e.g. 0412 345 678 or 02 9876 5432"
+msgstr ""
+
+#: bloom-intake.php:470
+#: bloom-intake.php:1350
+msgid "Postcode"
+msgstr ""
+
+#: bloom-intake.php:476
+#: bloom-intake.php:1351
+msgid "Funding status"
+msgstr ""
+
+#: bloom-intake.php:483
+msgid "Funding type (optional)"
+msgstr ""
+
+#: bloom-intake.php:489
+#: bloom-intake.php:1353
+msgid "Best time to call"
+msgstr ""
+
+#: bloom-intake.php:496
+msgid "I agree to be contacted"
+msgstr ""
+
+#: bloom-intake.php:500
+msgid "Send"
+msgstr ""
+
+#: bloom-intake.php:515
+msgid "Not yet assessed"
+msgstr ""
+
+#: bloom-intake.php:516
+msgid "Assessment booked"
+msgstr ""
+
+#: bloom-intake.php:517
+msgid "Approved"
+msgstr ""
+
+#: bloom-intake.php:520
+msgid "Support at Home"
+msgstr ""
+
+#: bloom-intake.php:521
+msgid "Private"
+msgstr ""
+
+#: bloom-intake.php:522
+msgid "Other"
+msgstr ""
+
+#: bloom-intake.php:525
+msgid "Morning"
+msgstr ""
+
+#: bloom-intake.php:526
+msgid "Afternoon"
+msgstr ""
+
+#: bloom-intake.php:572
+msgid "Please enter your full name."
+msgstr ""
+
+#: bloom-intake.php:574
+msgid "Please shorten your name to 100 characters or fewer."
+msgstr ""
+
+#: bloom-intake.php:578
+msgid "Please enter a valid email address, e.g. name@example.com."
+msgstr ""
+
+#: bloom-intake.php:582
+msgid "Please enter an Australian phone number, e.g. 0412 345 678 or 02 9876 5432."
+msgstr ""
+
+#: bloom-intake.php:586
+msgid "Please enter your 4-digit postcode."
+msgstr ""
+
+#: bloom-intake.php:591
+#: bloom-intake.php:595
+msgid "Please choose an option from the list."
+msgstr ""
+
+#: bloom-intake.php:599
+msgid "Please tick the box so we can contact you."
+msgstr ""
+
+#: bloom-intake.php:756
+msgid "Your session expired. Please check your details and send the form again."
+msgstr ""
+
+#. translators: %s: client's name.
+#: bloom-intake.php:909
+#, php-format
+msgid "New enquiry from %s"
+msgstr ""
+
+#: bloom-intake.php:916
+msgid "A new enquiry was submitted on the website."
+msgstr ""
+
+#: bloom-intake.php:918
+msgid "Name:"
+msgstr ""
+
+#: bloom-intake.php:919
+msgid "Email:"
+msgstr ""
+
+#: bloom-intake.php:920
+msgid "Phone:"
+msgstr ""
+
+#: bloom-intake.php:921
+msgid "Postcode:"
+msgstr ""
+
+#: bloom-intake.php:922
+msgid "Funding status:"
+msgstr ""
+
+#: bloom-intake.php:923
+msgid "Funding type:"
+msgstr ""
+
+#: bloom-intake.php:924
+msgid "Best time to call:"
+msgstr ""
+
+#: bloom-intake.php:926
+msgid "All enquiries:"
+msgstr ""
+
+#: bloom-intake.php:1133
+#: bloom-intake.php:1227
+msgid "Enquiries"
+msgstr ""
+
+#: bloom-intake.php:1152
+msgid "You do not have permission to view enquiries."
+msgstr ""
+
+#: bloom-intake.php:1213
+msgid "&laquo; Previous"
+msgstr ""
+
+#: bloom-intake.php:1214
+msgid "Next &raquo;"
+msgstr ""
+
+#. translators: %s: number of enquiries.
+#: bloom-intake.php:1218
+#, php-format
+msgid "%s enquiry"
+msgid_plural "%s enquiries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bloom-intake.php:1242
+msgid "Search enquiries by name"
+msgstr ""
+
+#: bloom-intake.php:1243
+msgid "Search"
+msgstr ""
+
+#: bloom-intake.php:1254
+msgid "Export CSV"
+msgstr ""
+
+#: bloom-intake.php:1265
+#: bloom-intake.php:1347
+msgid "Name"
+msgstr ""
+
+#: bloom-intake.php:1265
+msgid "Funding"
+msgstr ""
+
+#: bloom-intake.php:1265
+msgid "Date"
+msgstr ""
+
+#: bloom-intake.php:1268
+msgid "No enquiries found."
+msgstr ""
+
+#: bloom-intake.php:1279
+msgid "(incomplete — please confirm with client)"
+msgstr ""
+
+#: bloom-intake.php:1321
+msgid "You do not have permission to export enquiries."
+msgstr ""
+
+#: bloom-intake.php:1345
+msgid "ID"
+msgstr ""
+
+#: bloom-intake.php:1346
+msgid "Received"
+msgstr ""
+
+#: bloom-intake.php:1352
+msgid "Funding type"
+msgstr ""
