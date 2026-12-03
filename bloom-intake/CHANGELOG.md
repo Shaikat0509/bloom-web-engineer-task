@@ -8,7 +8,7 @@ Ordered by severity, most serious first.
 ### Critical
 
 1. **SQL injection in the public form** — raw `$_POST` values were concatenated into the `INSERT`, so any visitor could read or alter the whole database → inserts now use `$wpdb->insert()` with explicit `%s` formats (prepared statement), and every field is unslashed and sanitised first; non-string input (e.g. `name[]=`) is rejected.
-2. **Client data export open to anyone** — `/?bloom_export=1` streamed every enquiry (names, emails, phones, funding status) with no login or permission check → export moved to `admin-post.php`, requires `manage_options` and a nonce.
+2. **Client data export open to anyone** — `/?bloom_export=1` streamed every enquiry (names, emails, phones, funding status) with no login or permission check → export moved from `init` to an `admin_post_bloom_intake_export` handler (logged-in only, no `nopriv` hook), which requires `manage_options` and a valid nonce; the old URL no longer exports anything.
 3. **Stored XSS in the admin enquiries list** — submitted values were echoed unescaped, so a visitor could plant a script that runs in an administrator's browser (site takeover) → all output escaped with `esc_html()` / `esc_attr()` / `esc_url()`.
 4. **HubSpot private app token hard-coded in the plugin** — anyone with the code (or a repo/backup leak) gets CRM access, and rotating it needs a code deploy → token is read from a `BLOOM_HUBSPOT_TOKEN` constant defined in `wp-config.php` (fed from an environment variable); the leaked token must be revoked in HubSpot.
 
@@ -29,7 +29,7 @@ Ordered by severity, most serious first.
 14. **Outdated jQuery from a CDN and a missing script on every page** (client complaint) — jQuery 1.12.4 (known XSS issues) loaded render-blocking from a third party, duplicating WordPress's own jQuery, and `bloom-intake.js` returned 404 → CDN jQuery removed; CSS and a small vanilla-JS file are enqueued only when the shortcode is on the page, the script with `defer`.
 15. **Broken redirect after submitting** — it appended `?sent=1` to `HTTP_REFERER` (breaks with existing query strings or no referer) and used the reserved WordPress `name` query var, so a successful submission landed on a 404 → `wp_safe_redirect()` to the validated referer with `add_query_arg()`.
 16. **Returning clients failed to sync to HubSpot** — the plugin only *created* contacts, so an existing email returned 409; network errors (`WP_Error`) were not handled; the full name went into `firstname` → contacts are upserted by email, the name is split into first/last name, and errors are logged.
-17. **Form and export handlers ran on every request** — both hooked into `init` for every page load → submissions handled on `template_redirect` only for our POST, export via `admin-post.php`.
+17. **Form and export handlers ran on every request** — both hooked into `init` for every page load → submissions handled on `template_redirect` only for our POST (the export moved to `admin-post.php` in #2).
 18. **CSV export unsafe and incomplete** — no header row, and values starting with `=`, `+`, `-`, `@` could run as formulas in Excel (CSV injection) → header row added, such values are escaped.
 19. **Admin list loaded every row at once** — no pagination, so the page slows down as enquiries grow → paginated list.
 

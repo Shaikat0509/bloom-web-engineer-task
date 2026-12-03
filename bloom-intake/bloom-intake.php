@@ -212,7 +212,13 @@ function bloom_admin_page() {
 
 	echo '<div class="wrap"><h1>Enquiries</h1>';
 	echo '<form><input type="hidden" name="page" value="bloom-enquiries"><input name="s" value="' . $search . '"> <button>Search</button></form>';
-	echo '<a href="' . home_url( '?bloom_export=1' ) . '">Export CSV</a>';
+	// [ORIGINAL] Public front-end URL with no nonce — anyone could open it.
+	// echo '<a href="' . home_url( '?bloom_export=1' ) . '">Export CSV</a>';
+
+	// Shariful [FIX #2] START — link to the protected admin-post.php handler, signed with a nonce.
+	$export_url = wp_nonce_url( admin_url( 'admin-post.php?action=bloom_intake_export' ), 'bloom_intake_export' );
+	echo '<a href="' . esc_url( $export_url ) . '">Export CSV</a>';
+	// Shariful [FIX #2] END
 	echo '<table class="widefat"><tr><th>Name</th><th>Email</th><th>Phone</th><th>Funding</th><th>Date</th></tr>';
 	foreach ( $rows as $row ) {
 		echo '<tr><td>' . $row->name . '</td><td>' . $row->email . '</td><td>' . $row->phone . '</td><td>' . $row->funding_status . ' / ' . $row->funding_type . '</td><td>' . $row->created_at . '</td></tr>';
@@ -226,9 +232,18 @@ function bloom_admin_page() {
  * ---------------------------------------------------------------------- */
 
 function bloom_export() {
-	if ( ! isset( $_GET['bloom_export'] ) ) {
-		return;
+	// [ORIGINAL] The only check was whether the query var existed — no login, no capability, no nonce.
+	// if ( ! isset( $_GET['bloom_export'] ) ) {
+	// 	return;
+	// }
+
+	// Shariful [FIX #2] START — only administrators, and only via a link generated for them (nonce).
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You do not have permission to export enquiries.', 'bloom-intake' ), 403 );
 	}
+	check_admin_referer( 'bloom_intake_export' ); // Verifies the nonce; dies with 403 on failure (blocks CSRF-style link tricks).
+	// Shariful [FIX #2] END
+
 	global $wpdb;
 	$rows = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}bloom_enquiries", ARRAY_A );
 
@@ -240,4 +255,10 @@ function bloom_export() {
 	}
 	exit;
 }
-add_action( 'init', 'bloom_export' );
+// [ORIGINAL] Ran on every front-end and admin request for every visitor.
+// add_action( 'init', 'bloom_export' );
+
+// Shariful [FIX #2] START — admin-post.php only fires "admin_post_{action}" for logged-in users;
+// there is deliberately no "admin_post_nopriv_" hook, so logged-out visitors can never reach it.
+add_action( 'admin_post_bloom_intake_export', 'bloom_export' );
+// Shariful [FIX #2] END
