@@ -41,3 +41,12 @@
 .bloom-errors ul { margin:8px 0 0 20px; padding:0; }
 .bloom-errors a { color:#5c1314; text-decoration:underline; }
 /* Shariful [FIX #25] END */
+
+/* Shariful [FIX #27] START — honeypot: off-screen rather than display:none, because some bots
+   skip fields that are display:none. aria-hidden + tabindex=-1 keep it away from people. */
+.bloom-hp { position:absolute !important; left:-10000px; top:auto; width:1px; height:1px; overflow:hidden; }
+/* Shariful [FIX #27] END */
+
+/* Shariful [FIX #30] START — make sure `hidden` wins over any theme/display rule on the wrapper. */
+.bloom-form [hidden] { display:none !important; }
+/* Shariful [FIX #30] END */

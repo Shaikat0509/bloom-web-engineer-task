@@ -220,10 +220,24 @@ define( 'BLOOM_INTAKE_VERSION', '1.1.0' );
 function bloom_intake_enqueue_assets() {
 // Shariful [FIX #20] END
 	wp_register_style( 'bloom-intake', plugin_dir_url( __FILE__ ) . 'bloom-intake.css', array(), BLOOM_INTAKE_VERSION );
+	// Shariful [FIX #30] START — the Funding type toggle: ~1 KB of vanilla JS, no jQuery, loaded in the
+	// footer with `defer` so it never blocks rendering. Only on pages with the form (below).
+	wp_register_script(
+		'bloom-intake',
+		plugin_dir_url( __FILE__ ) . 'bloom-intake.js',
+		array(),
+		BLOOM_INTAKE_VERSION,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
+	// Shariful [FIX #30] END
 
 	$post = get_post();
 	if ( is_singular() && $post && has_shortcode( $post->post_content, 'bloom_intake' ) ) {
 		wp_enqueue_style( 'bloom-intake' );
+		wp_enqueue_script( 'bloom-intake' ); // Shariful [FIX #30]
 	}
 }
 // [ORIGINAL, superseded by FIX #20] Hooked the old name.
@@ -313,7 +327,11 @@ function bloom_intake_render_form() {
 			'phone'          => '',
 			'postcode'       => '',
 			'funding_status' => 'Not yet assessed',
-			'funding_type'   => 'Support at Home',
+			// [ORIGINAL, superseded by FIX #30] 'funding_type' => 'Support at Home', — every enquiry
+			// was saved with "Support at Home" even when the client had no funding.
+			// Shariful [FIX #30] START — nothing pre-selected; the client must choose.
+			'funding_type'   => '',
+			// Shariful [FIX #30] END
 			'call_time'      => 'Morning',
 			'consent'        => false,
 		)
@@ -445,6 +463,13 @@ function bloom_intake_render_form() {
 	<form method="post" class="bloom-form" novalidate>
 		<?php wp_nonce_field( 'bloom_intake_submit', 'bloom_intake_nonce' ); ?>
 
+		<?php // Shariful [FIX #27] START — honeypot: invisible to people (moved off-screen, hidden from screen readers, skipped by Tab), but spam bots fill in every field they find. ?>
+		<div class="bloom-hp" aria-hidden="true">
+			<label for="bloom-intake-website"><?php esc_html_e( 'Leave this field empty', 'bloom-intake' ); ?></label>
+			<input type="text" id="bloom-intake-website" name="bloom_website" value="" tabindex="-1" autocomplete="off">
+		</div>
+		<?php // Shariful [FIX #27] END ?>
+
 		<p class="bloom-form-note"><?php esc_html_e( 'All fields are required unless marked optional.', 'bloom-intake' ); ?></p>
 
 		<div class="bloom-field">
@@ -478,12 +503,29 @@ function bloom_intake_render_form() {
 			<?php bloom_intake_field_error( $errors, 'funding_status' ); ?>
 		</div>
 
+		<?php
+		/*
+		[ORIGINAL, superseded by FIX #30] Always shown, optional, "Support at Home" pre-selected.
 		<!-- TODO: funding type should only show when status = Approved -->
 		<div class="bloom-field">
-			<label for="bloom-intake-funding_type"><?php esc_html_e( 'Funding type (optional)', 'bloom-intake' ); ?></label>
-			<?php bloom_intake_select( 'bloom_funding_type', $choices['funding_type'], $values['funding_type'], $errors, 'funding_type', false ); ?>
+			<label for="bloom-intake-funding_type">Funding type (optional)</label>
+			bloom_intake_select( 'bloom_funding_type', …, false )
+		</div>
+		*/
+
+		// Shariful [FIX #30] START — Funding type, shown only when Funding status is "Approved".
+		// Rendered visible so it still works without JavaScript (the hint explains when to use it and
+		// the server ignores it for other statuses); bloom-intake.js hides and disables it until
+		// "Approved" is chosen. A disabled field is not submitted at all.
+		$show_type = 'Approved' === $values['funding_status'];
+		?>
+		<div class="bloom-field" id="bloom-intake-funding_type-field" data-bloom-show-when="Approved">
+			<label for="bloom-intake-funding_type"><?php esc_html_e( 'Funding type', 'bloom-intake' ); ?></label>
+			<p class="bloom-hint bloom-nojs-hint" id="bloom-intake-funding_type-hint"><?php esc_html_e( 'Only needed if your funding status is Approved.', 'bloom-intake' ); ?></p>
+			<?php bloom_intake_select( 'bloom_funding_type', $choices['funding_type'], $values['funding_type'], $errors, 'funding_type', $show_type, __( 'Choose funding type', 'bloom-intake' ) ); ?>
 			<?php bloom_intake_field_error( $errors, 'funding_type' ); ?>
 		</div>
+		<?php // Shariful [FIX #30] END ?>
 
 		<div class="bloom-field">
 			<label for="bloom-intake-call_time"><?php esc_html_e( 'Best time to call', 'bloom-intake' ); ?></label>
@@ -591,9 +633,21 @@ function bloom_intake_validate( array $data, bool $consent ): array {
 			$errors[ $field ] = __( 'Please choose an option from the list.', 'bloom-intake' );
 		}
 	}
-	if ( '' !== $data['funding_type'] && ! isset( $choices['funding_type'][ $data['funding_type'] ] ) ) {
-		$errors['funding_type'] = __( 'Please choose an option from the list.', 'bloom-intake' );
+	// [ORIGINAL, superseded by FIX #30] Funding type was optional for every status.
+	// if ( '' !== $data['funding_type'] && ! isset( $choices['funding_type'][ $data['funding_type'] ] ) ) {
+	// 	$errors['funding_type'] = __( 'Please choose an option from the list.', 'bloom-intake' );
+	// }
+
+	// Shariful [FIX #30] START — required (and must be on the list) when the status is Approved;
+	// must be empty otherwise (the handler clears it, this is the belt-and-braces check).
+	if ( 'Approved' === $data['funding_status'] ) {
+		if ( ! isset( $choices['funding_type'][ $data['funding_type'] ] ) ) {
+			$errors['funding_type'] = __( 'Please choose your funding type.', 'bloom-intake' );
+		}
+	} elseif ( '' !== $data['funding_type'] ) {
+		$errors['funding_type'] = __( 'Funding type only applies when your funding is approved.', 'bloom-intake' );
 	}
+	// Shariful [FIX #30] END
 
 	if ( ! $consent ) {
 		$errors['consent'] = __( 'Please tick the box so we can contact you.', 'bloom-intake' );
@@ -636,13 +690,22 @@ function bloom_intake_validate( array $data, bool $consent ): array {
  * @param string $current  Selected value.
  * @param array  $errors   Validation errors (field => message).
  * @param string $field    Field key, used for the id and the error link.
- * @param bool   $required Whether to mark the dropdown as required.
+ * @param bool   $required    Whether to mark the dropdown as required.
+ * @param string $placeholder Optional empty first option, e.g. "Choose funding type" (FIX #30).
  */
-function bloom_intake_select( string $name, array $options, string $current, array $errors = array(), string $field = '', bool $required = true ): void {
+// [ORIGINAL, superseded by FIX #30] function bloom_intake_select( string $name, array $options, string $current, array $errors = array(), string $field = '', bool $required = true ): void {
+// Shariful [FIX #30] START — optional $placeholder: an empty first option ("Choose …") so nothing is pre-selected.
+function bloom_intake_select( string $name, array $options, string $current, array $errors = array(), string $field = '', bool $required = true, string $placeholder = '' ): void {
+// Shariful [FIX #30] END
 	$field = '' !== $field ? $field : $name;
 	echo '<select id="' . esc_attr( 'bloom-intake-' . $field ) . '" name="' . esc_attr( $name ) . '"' . ( $required ? ' required' : '' );
 	bloom_intake_aria( $errors, $field );
 	echo '>';
+	// Shariful [FIX #30] START
+	if ( '' !== $placeholder ) {
+		echo '<option value=""' . selected( $current, '', false ) . '>' . esc_html( $placeholder ) . '</option>';
+	}
+	// Shariful [FIX #30] END
 	foreach ( $options as $value => $label ) {
 		echo '<option value="' . esc_attr( $value ) . '"' . selected( $current, $value, false ) . '>' . esc_html( $label ) . '</option>';
 	}
@@ -688,6 +751,7 @@ function bloom_intake_shortcode(): string {
 	// a template, another post type's field). Enqueueing twice is harmless; WordPress dedupes.
 	wp_enqueue_style( 'bloom-intake' );
 	// Shariful [FIX #14] END
+	wp_enqueue_script( 'bloom-intake' ); // Shariful [FIX #30] — same fallback for the script (printed in the footer).
 
 	ob_start();
 	// [ORIGINAL, superseded by FIX #20] Called the old name.
@@ -761,6 +825,19 @@ function bloom_intake_handle_form() {
 	}
 	// Shariful [FIX #9] END
 
+	// Shariful [FIX #27] START — honeypot. A person never sees the "website" field, so any value
+	// means a bot. Pretend it worked (same redirect as a real enquiry, so the bot learns nothing)
+	// but save nothing, email nobody and send nothing to HubSpot.
+	if ( '' !== bloom_intake_post_string( 'bloom_website' ) ) {
+		/**
+		 * Fires when a submission is dropped as spam (e.g. to count or log it).
+		 */
+		do_action( 'bloom_intake_spam_blocked' );
+		wp_safe_redirect( add_query_arg( 'bloom_sent', '1', wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- wp_safe_redirect() sanitises and validates the target.
+		exit;
+	}
+	// Shariful [FIX #27] END
+
 	$table = $wpdb->prefix . 'bloom_enquiries';
 
 	// [ORIGINAL] SQL injection: raw $_POST values were concatenated straight into the query.
@@ -784,6 +861,14 @@ function bloom_intake_handle_form() {
 		'call_time'      => sanitize_text_field( bloom_intake_post_string( 'bloom_call_time' ) ),
 	);
 	// Shariful [FIX #1] END
+
+	// Shariful [FIX #30] START — Funding type only applies when Funding status is "Approved".
+	// Whatever the browser sent (JS off, an old cached page, a forged request), it is discarded
+	// for any other status, so it is never validated, saved, emailed or synced.
+	if ( 'Approved' !== $data['funding_status'] ) {
+		$data['funding_type'] = '';
+	}
+	// Shariful [FIX #30] END
 
 	// Shariful [FIX #9] START — server-side validation. Nothing is saved, emailed or sent to
 	// HubSpot unless every field passes; on failure the form is shown again with messages
@@ -818,8 +903,22 @@ function bloom_intake_handle_form() {
 	// Shariful [FIX #1] START (continued)
 	// $wpdb->insert() escapes every value through prepared placeholders, so input can never
 	// change the SQL statement itself.
-	$wpdb->insert( $table, $data, array( '%s', '%s', '%s', '%s', '%s', '%s', '%s' ) );
+	// [ORIGINAL, superseded by FIX #28] created_at was left to the column default (MySQL
+	// CURRENT_TIMESTAMP), i.e. whatever timezone the database server happens to use.
+	// $wpdb->insert( $table, $data, array( '%s', '%s', '%s', '%s', '%s', '%s', '%s' ) );
 	// Shariful [FIX #1] END
+
+	// Shariful [FIX #28] START — set the time from WordPress, in UTC, so it never depends on the
+	// database server's clock settings. It is shown in the site's timezone (Settings → General)
+	// by bloom_intake_format_date(). UTC is how WordPress itself stores dates (post_date_gmt), it
+	// survives daylight-saving changes and timezone-setting changes, and it matches the rows saved
+	// before this fix on a UTC database server.
+	$wpdb->insert(
+		$table,
+		array_merge( $data, array( 'created_at' => current_time( 'mysql', true ) ) ),
+		array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+	);
+	// Shariful [FIX #28] END
 
 	// [ORIGINAL] HubSpot was called inside the visitor's request (up to 30 s), and any non-201
 	// answer killed the page with wp_die(), showing HubSpot's raw error body to the client.
@@ -1286,8 +1385,17 @@ function bloom_intake_admin_page() {
 			. '<td>' . esc_html( $row->name ) . '</td>'
 			. '<td>' . esc_html( $row->email ) . '</td>'
 			. '<td>' . $phone_cell . '</td>' // Escaped above (FIX #12).
-			. '<td>' . esc_html( $row->funding_status . ' / ' . $row->funding_type ) . '</td>'
-			. '<td>' . esc_html( $row->created_at ) . '</td>'
+			// [ORIGINAL, superseded by FIX #30] Always "status / type" — showed "Not yet assessed / " or a
+			// meaningless "Support at Home" on old rows (the old form always submitted the first option).
+			// . '<td>' . esc_html( $row->funding_status . ' / ' . $row->funding_type ) . '</td>'
+			// Shariful [FIX #30] START
+			. '<td>' . esc_html( bloom_intake_funding_label( (string) $row->funding_status, (string) $row->funding_type ) ) . '</td>'
+			// Shariful [FIX #30] END
+			// [ORIGINAL, superseded by FIX #28] Raw database value, in the DB server's timezone.
+			// . '<td>' . esc_html( $row->created_at ) . '</td>'
+			// Shariful [FIX #28] START — shown in the site's timezone and date/time format.
+			. '<td>' . esc_html( bloom_intake_format_date( (string) $row->created_at, get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) ) . '</td>'
+			// Shariful [FIX #28] END
 			. '</tr>';
 		// Shariful [FIX #3] END
 	}
@@ -1367,12 +1475,48 @@ function bloom_intake_export() {
 	// Empty $escape = standard RFC 4180 quoting (and avoids the PHP 8.4 deprecation of the default).
 	fputcsv( $out, array_values( $columns ), ',', '"', '' );
 	foreach ( $rows as $row ) {
+		// Shariful [FIX #28] START — "Received" in the site's timezone, in a sortable format.
+		$row['created_at'] = bloom_intake_format_date( (string) $row['created_at'], 'Y-m-d H:i' );
+		// Shariful [FIX #28] END
+		// Shariful [FIX #30] START — Funding type only for Approved (legacy rows carry a meaningless default).
+		if ( 'Approved' !== $row['funding_status'] ) {
+			$row['funding_type'] = '';
+		}
+		// Shariful [FIX #30] END
 		fputcsv( $out, array_map( 'bloom_intake_csv_cell', array_values( $row ) ), ',', '"', '' );
 	}
 	fclose( $out );
 	exit;
 	// Shariful [FIX #18] END
 }
+
+// Shariful [FIX #30] START — funding summary for the admin list.
+/**
+ * "Approved — Private", or just the status when the type doesn't apply. Legacy rows saved before
+ * FIX #30 have a funding type for every status (the old form always sent the first option), so the
+ * type is only shown for Approved. The stored data is not changed.
+ */
+function bloom_intake_funding_label( string $status, string $type ): string {
+	return ( 'Approved' === $status && '' !== $type ) ? $status . ' — ' . $type : $status;
+}
+// Shariful [FIX #30] END
+
+// Shariful [FIX #28] START — dates in the site's timezone.
+/**
+ * Format a stored UTC datetime ("Y-m-d H:i:s") in the site's timezone.
+ *
+ * @param string $utc    Datetime from the database, in UTC.
+ * @param string $format PHP date format.
+ * @return string Formatted date, or '' if the value is empty or invalid.
+ */
+function bloom_intake_format_date( string $utc, string $format ): string {
+	if ( '' === $utc || str_starts_with( $utc, '0000-00-00' ) ) {
+		return '';
+	}
+	$date = date_create_immutable( $utc, new DateTimeZone( 'UTC' ) );
+	return $date ? wp_date( $format, $date->getTimestamp() ) : '';
+}
+// Shariful [FIX #28] END
 
 // Shariful [FIX #18] START — CSV injection protection.
 /**
