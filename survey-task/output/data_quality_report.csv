@@ -1,0 +1,163 @@
+line,response_id,client_id,action,field,original,new,reason
+3,R1034,C0034,flagged,mobile,+61491570159,,"same mobile as C0009, C0133, C0115; still sent (separate clients), but check the number"
+4,R1004,C0004,changed,mobile,491576398,+61491576398,restored leading 0 lost by a spreadsheet
+5,R1009,C0009,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+5,R1009,C0009,flagged,mobile,+61491570159,,"same mobile as C0034, C0133, C0115; still sent (separate clients), but check the number"
+6,R1021,C0021,changed,sms_opt_out,y,Y,'y' read as Y
+6,R1021,C0021,excluded,sms,,,no SMS reminder: opted out of SMS
+8,R1177,C0020,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+9,R1146,C0146,flagged,mobile,+61491579455,,"same mobile as C0085, C0111; still sent (separate clients), but check the number"
+10,R1070,C0070,changed,survey_sent_date,31/10/2026,2026-10-31,DD/MM/YYYY (Australian) converted
+10,R1070,C0070,flagged,mobile,+61491572665,,"same mobile as C0167; still sent (separate clients), but check the number"
+11,R1167,C0167,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+11,R1167,C0167,flagged,mobile,+61491572665,,"same mobile as C0070; still sent (separate clients), but check the number"
+12,R1142,C0142,excluded,sms,,,"no SMS reminder: opted out of SMS; SMS already sent 2026-11-24 (7 days ago, within 7)"
+13,R1130,C0130,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+13,R1130,C0130,changed,survey_completed,N,Y,"has scores, so the survey was answered"
+14,R1109,C0109,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+15,R1119,C0119,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+16,R1091,C0091,changed,mobile,491570158,+61491570158,restored leading 0 lost by a spreadsheet
+16,R1091,C0091,changed,survey_sent_date,2026/11/06,2026-11-06,YYYY/MM/DD converted
+17,R1057,C0057,excluded,sms,,,no SMS reminder: opted out of SMS
+18,R1147,C0147,changed,support_partner,PRIYA NAIR,Priya Nair,fixed case/spaces so it groups with the same name
+19,R1150,C0150,flagged,mobile,+61491574632,,"same mobile as C0132; still sent (separate clients), but check the number"
+21,R1084,C0084,changed,mobile,491575254,+61491575254,restored leading 0 lost by a spreadsheet
+21,R1084,C0084,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+23,R1053,C0053,changed,support_partner,Ben Archer ,Ben Archer,fixed case/spaces so it groups with the same name
+25,R1067,C0067,changed,sms_opt_out,Yes,Y,'Yes' read as Y
+25,R1067,C0067,excluded,sms,,,no SMS reminder: opted out of SMS
+26,R1059,C0059,changed,mobile,61491570159,+61491570159,added missing + to 61 prefix
+27,R1175,C0175,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+28,R1060,C0060,excluded,sms,,,"no SMS reminder: survey sent 2026-11-29, less than 3 days ago"
+29,R1011,C0011,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+30,R1003,C0003,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+31,R1140,C0140,changed,mobile,491576398,+61491576398,restored leading 0 lost by a spreadsheet
+32,R1005,C0005,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+33,R1137,C0137,flagged,mobile,+61491574118,,"same mobile as C0141; still sent (separate clients), but check the number"
+34,R1063,C0063,changed,mobile,491573770,+61491573770,restored leading 0 lost by a spreadsheet
+34,R1063,C0063,excluded,sms,,,"no SMS reminder: SMS already sent 2026-11-24 (7 days ago, within 7)"
+36,R1052,C0052,dropped,(whole row),,,older response from the same client; R1176 is the latest
+37,R1163,C0163,excluded,sms,,,no SMS reminder: opted out of SMS
+38,R1013,C0013,changed,mobile,61491578888,+61491578888,added missing + to 61 prefix
+40,R1129,C0129,changed,support_partner, Grace Liu,Grace Liu,fixed case/spaces so it groups with the same name
+41,R1041,C0041,changed,sms_opt_out,yes,Y,'yes' read as Y
+41,R1041,C0041,excluded,sms,,,no SMS reminder: opted out of SMS
+46,R1123,C0123,flagged,mobile,+61491571491,,"same mobile as C0153; still sent (separate clients), but check the number"
+47,R1048,C0048,flagged,nps_score,10,,"promoter score but negative comment (""Honestly the worst month we've had, nobody returns calls.""); check whether the scale was misread"
+48,R1106,C0106,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+48,R1106,C0106,excluded,sms,,,"no SMS reminder: SMS already sent 2026-11-24 (7 days ago, within 7)"
+49,R1143,C0143,changed,mobile,491570156,+61491570156,restored leading 0 lost by a spreadsheet
+49,R1143,C0143,changed,region,SOUTH,South,fixed case/spaces so it groups with the same name
+51,R1112,C0112,changed,csat_score,4.0,4,'4.0' read as 4
+52,R1087,C0087,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+53,R1071,C0071,flagged,mobile,+61491570158,,"same mobile as C0092, C0086; still sent (separate clients), but check the number"
+54,R1045,C0045,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+55,R1056,C0056,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+58,R1151,C0151,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+60,R1080,C0080,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+61,R1062,C0062,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+62,R1165,C0165,changed,mobile,61491577644,+61491577644,added missing + to 61 prefix
+62,R1165,C0165,excluded,sms,,,no SMS reminder: opted out of SMS
+64,R1124,C0124,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+64,R1124,C0124,excluded,sms,,,"no SMS reminder: SMS already sent 2026-11-29 (2 days ago, within 7)"
+65,R1040,C0040,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+66,R1094,C0094,excluded,nps_score,11,,11 is outside 0–10; left out of the NPS figures
+67,R1017,C0017,changed,mobile,491570313,+61491570313,restored leading 0 lost by a spreadsheet
+70,R1126,C0126,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+71,R1051,C0051,excluded,sms,,,no SMS reminder: opted out of SMS
+74,R1118,C0118,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+76,R1160,C0160,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+77,R1120,C0120,excluded,sms,,,no SMS reminder: no mobile number
+78,R1026,C0026,changed,mobile,491571491,+61491571491,restored leading 0 lost by a spreadsheet
+79,R1149,C0149,flagged,mobile,+61491570157,,"same mobile as C0022, C0058; still sent (separate clients), but check the number"
+80,R1125,C0125,changed,mobile,491570737,+61491570737,restored leading 0 lost by a spreadsheet
+81,R1022,C0022,flagged,mobile,+61491570157,,"same mobile as C0149, C0058; still sent (separate clients), but check the number"
+82,R1138,C0138,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+82,R1138,C0138,excluded,sms,,,no SMS reminder: not a valid Australian mobile
+83,R1027,C0027,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+85,R1117,C0117,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+86,R1008,C0008,excluded,sms,,,"no SMS reminder: SMS already sent 2026-11-30 (1 day ago, within 7)"
+87,R1133,C0133,flagged,mobile,+61491570159,,"same mobile as C0034, C0009, C0115; still sent (separate clients), but check the number"
+88,R1081,C0081,excluded,sms,,,"no SMS reminder: opted out of SMS; survey sent 2026-11-30, less than 3 days ago"
+89,R1029,C0029,changed,mobile,61491579760,+61491579760,added missing + to 61 prefix
+89,R1029,C0029,flagged,mobile,+61491579760,,"same mobile as C0159; still sent (separate clients), but check the number"
+90,R1019,C0019,changed,region,north,North,fixed case/spaces so it groups with the same name
+92,R1141,C0141,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+92,R1141,C0141,flagged,mobile,+61491574118,,"same mobile as C0137; still sent (separate clients), but check the number"
+93,R1115,C0115,flagged,mobile,+61491570159,,"same mobile as C0034, C0009, C0133; still sent (separate clients), but check the number"
+95,R1030,C0030,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+98,R1096,C0096,excluded,sms,,,"no SMS reminder: landline, not a mobile"
+99,R1145,C0145,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+100,R1033,C0033,changed,mobile,61491570006,+61491570006,added missing + to 61 prefix
+103,R1020,C0020,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+103,R1020,C0020,dropped,(whole row),,,older response from the same client; R1177 is the latest
+110,R1031,C0031,changed,mobile,61491574632,+61491574632,added missing + to 61 prefix
+110,R1031,C0031,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+111,R1002,C0002,flagged,mobile,+61491576398,,"same mobile as C0170; still sent (separate clients), but check the number"
+112,R1037,C0037,changed,mobile,491575789,+61491575789,restored leading 0 lost by a spreadsheet
+112,R1037,C0037,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+113,R1044,C0044,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+114,R1168,C0168,changed,mobile,61491575254,+61491575254,added missing + to 61 prefix
+114,R1168,C0168,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+117,R1148,C0148,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+118,R1082,C0082,changed,sms_opt_out,TRUE,Y,'TRUE' read as Y
+118,R1082,C0082,excluded,sms,,,no SMS reminder: opted out of SMS
+119,R1015,C0015,changed,mobile,61491579760,+61491579760,added missing + to 61 prefix
+120,R1132,C0132,flagged,mobile,+61491574632,,"same mobile as C0150; still sent (separate clients), but check the number"
+121,R1058,C0058,flagged,mobile,+61491570157,,"same mobile as C0149, C0022; still sent (separate clients), but check the number"
+123,R1085,C0085,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+123,R1085,C0085,flagged,mobile,+61491579455,,"same mobile as C0146, C0111; still sent (separate clients), but check the number"
+125,R1092,C0092,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+125,R1092,C0092,flagged,mobile,+61491570158,,"same mobile as C0071, C0086; still sent (separate clients), but check the number"
+126,R1027,C0027,dropped,(whole row),,,exact duplicate of an earlier row
+127,R1093,C0093,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+128,R1050,C0050,excluded,sms,,,no SMS reminder: opted out of SMS
+129,R1108,C0108,changed,mobile,491570158,+61491570158,restored leading 0 lost by a spreadsheet
+129,R1108,C0108,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+130,R1076,C0076,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+132,R1064,C0064,changed,mobile,61491572665,+61491572665,added missing + to 61 prefix
+132,R1064,C0064,changed,support_partner,ben archer,Ben Archer,fixed case/spaces so it groups with the same name
+134,R1074,C0074,excluded,sms,,,no SMS reminder: opted out of SMS
+136,R1030,C0030,dropped,(whole row),,,exact duplicate of an earlier row
+137,R1046,C0046,changed,mobile,491570158,+61491570158,restored leading 0 lost by a spreadsheet
+137,R1046,C0046,changed,sms_opt_out,1,Y,'1' read as Y
+137,R1046,C0046,excluded,sms,,,no SMS reminder: opted out of SMS
+141,R1162,C0162,changed,mobile,61491570158,+61491570158,added missing + to 61 prefix
+142,R1144,C0144,changed,mobile,61491574118,+61491574118,added missing + to 61 prefix
+142,R1144,C0144,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+143,R1010,C0010,changed,mobile,491574632,+61491574632,restored leading 0 lost by a spreadsheet
+143,R1010,C0010,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+144,R1172,C0172,dropped,(whole row),,,exact duplicate of an earlier row
+146,R1153,C0153,flagged,mobile,+61491571491,,"same mobile as C0123; still sent (separate clients), but check the number"
+147,R1100,C0100,changed,mobile,61491574632,+61491574632,added missing + to 61 prefix
+148,R1159,C0159,flagged,mobile,+61491579760,,"same mobile as C0029; still sent (separate clients), but check the number"
+151,R1121,C0121,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+153,R1077,C0077,changed,mobile,491579212,+61491579212,restored leading 0 lost by a spreadsheet
+153,R1077,C0077,excluded,sms,,,no SMS reminder: opted out of SMS
+154,R1104,C0104,changed,mobile,491578888,+61491578888,restored leading 0 lost by a spreadsheet
+155,R1127,C0127,excluded,sms,,,"no SMS reminder: survey sent 2026-11-30, less than 3 days ago"
+156,R1111,C0111,flagged,mobile,+61491579455,,"same mobile as C0146, C0085; still sent (separate clients), but check the number"
+157,R1006,C0006,excluded,sms,,,"no SMS reminder: SMS already sent 2026-11-27 (4 days ago, within 7)"
+159,R1038,C0038,changed,mobile,61491570157,+61491570157,added missing + to 61 prefix
+159,R1038,C0038,excluded,sms,,,"no SMS reminder: SMS already sent 2026-11-27 (4 days ago, within 7)"
+160,R1042,C0042,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+161,R1018,C0018,changed,mobile,61491570110,+61491570110,added missing + to 61 prefix
+161,R1018,C0018,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+162,R1039,C0039,excluded,sms,,,"no SMS reminder: SMS already sent 2026-11-30 (1 day ago, within 7)"
+163,R1072,C0072,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+164,R1173,C0173,excluded,nps_score,N/A,,'N/A' treated as no answer; left out of the NPS figures
+165,R1010,C0010,dropped,(whole row),,,exact duplicate of an earlier row
+168,R1170,C0170,flagged,mobile,+61491576398,,"same mobile as C0002; still sent (separate clients), but check the number"
+169,R1023,C0023,changed,mobile,61491574632,+61491574632,added missing + to 61 prefix
+169,R1023,C0023,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+170,R1016,C0016,excluded,sms,,,no SMS reminder: opted out of SMS
+174,R1049,C0049,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+175,R1028,C0028,dropped,(whole row),,,exact duplicate of an earlier row
+177,R1122,C0122,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+179,R1035,C0035,changed,mobile,61491570158,+61491570158,added missing + to 61 prefix
+179,R1035,C0035,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+180,R1128,C0128,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+181,R1079,C0079,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"
+181,R1079,C0079,flagged,nps_score,,,survey completed but this score is blank; the other score is still used
+182,R1086,C0086,flagged,mobile,+61491570158,,"same mobile as C0071, C0092; still sent (separate clients), but check the number"
+183,R1097,C0097,changed,sms_opt_out,,N,"blank: no opt-out recorded, treated as not opted out"

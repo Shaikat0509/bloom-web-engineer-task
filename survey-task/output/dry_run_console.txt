@@ -1,0 +1,68 @@
+Bloom survey follow-up — today = 2026-12-01 — DRY RUN (nothing is sent)
+Read 182 rows from survey_responses.csv; 175 clients after removing duplicates and older responses.
+
+Summary (NPS = % promoters − % detractors; CSAT = % scoring 4–5):
+  Support partner  Responses     NPS  CSAT %
+  Ben Archer              18    29.4    66.7
+  Grace Liu               19    15.8    57.9
+  Leah Morgan             25    40.0    68.0
+  Priya Nair              15    40.0    66.7
+  Sam Okafor              22    57.1    86.4
+  Tom Walsh               13    33.3    69.2
+  ALL                    112    36.7    69.6
+
+Tickets needed: 25   SMS reminders: 36
+
+Data quality: 162 entries — 7 dropped, 99 changed, 29 excluded, 27 flagged
+  line  36 R1052 dropped: (whole row) — older response from the same client; R1176 is the latest
+  line  47 R1048 flagged: nps_score — promoter score but negative comment ("Honestly the worst month we've had, nobody returns calls."); check whether the scale was misread
+  line 103 R1020 dropped: (whole row) — older response from the same client; R1177 is the latest
+  line 126 R1027 dropped: (whole row) — exact duplicate of an earlier row
+  line 136 R1030 dropped: (whole row) — exact duplicate of an earlier row
+  line 144 R1172 dropped: (whole row) — exact duplicate of an earlier row
+  line 165 R1010 dropped: (whole row) — exact duplicate of an earlier row
+  line 175 R1028 dropped: (whole row) — exact duplicate of an earlier row
+  line 181 R1079 flagged: nps_score — survey completed but this score is blank; the other score is still used
+  25 SMS clients share a mobile number with another client (flagged in the report)
+  (all 162 entries, including changes and exclusions: output/data_quality_report.csv)
+
+SMS reminders (dry run):
+  [dry run] would send to +61491570159: Hi Neville, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570159: Hi Ian, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491579455: Hi Ross, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491572665: Hi Gwen, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491572665: Hi Desmond, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491574632: Hi Beverley, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491572983: Hi Kevin, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491579212: Hi Keith, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491574118: Hi Lorraine, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491571491: Hi Ronald, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570158: Hi Elaine, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491572549: Hi Noelene, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570157: Hi Wayne, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570157: Hi Elaine, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570159: Hi Desmond, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491579760: Hi Heather, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491574118: Hi Bruce, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570159: Hi Rhonda, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491578148: Hi Rhonda, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491577426: Hi Graham, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491576398: Hi Elaine, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491574632: Hi Trevor, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570157: Hi Maureen, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491579455: Hi Kevin, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570158: Hi Ross, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570737: Hi Graham, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491571491: Hi Kevin, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491579760: Hi Patricia, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491576801: Hi Judith, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570006: Hi Lorraine, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491579455: Hi Barry, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491571804: Hi Keith, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491576398: Hi Elaine, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491573087: Hi Allan, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570110: Hi Lorraine, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  [dry run] would send to +61491570158: Hi Joan, it's Bloom Home Services. We'd love your feedback: please complete our short survey at bloom.example/survey. Reply STOP to opt out.
+  Nothing was sent. Run with --send to queue them.
+
+Wrote data_quality_report.csv, sms_list.csv, summary.csv, tickets.csv to output/
