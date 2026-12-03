@@ -11,7 +11,19 @@
  */
 
 // HubSpot settings
-$hubspot_token = 'pat-na1-1a2b3c4d-5e6f-7a8b-9c0d-ef1234567890';
+// [ORIGINAL] Private app token hard-coded in the plugin (value redacted here on purpose —
+// keeping it even in a comment would still leak it; it must also be revoked in HubSpot).
+// $hubspot_token = 'pat-na1-…REDACTED…';
+
+// Shariful [FIX #4] START — the token lives outside the code. Define it in wp-config.php:
+//     define( 'BLOOM_HUBSPOT_TOKEN', getenv( 'HUBSPOT_ACCESS_TOKEN' ) ?: '' );
+// so it comes from the server environment (locally: the git-ignored .env via docker-compose).
+// Rotating it is then a config change, not a code deploy.
+function bloom_intake_hubspot_token(): string {
+	return defined( 'BLOOM_HUBSPOT_TOKEN' ) ? (string) BLOOM_HUBSPOT_TOKEN : '';
+}
+// Shariful [FIX #4] END
+
 define( 'BLOOM_NOTIFY_EMAIL', 'intake@bloomhomeservices.example' );
 
 
@@ -128,7 +140,13 @@ function bloom_intake_post_string( string $key ): string {
 // Shariful [FIX #1] END
 
 function handle_form() {
-	global $wpdb, $hubspot_token;
+	// [ORIGINAL] Pulled the hard-coded token in from a global variable.
+	// global $wpdb, $hubspot_token;
+
+	// Shariful [FIX #4] START — read the token from configuration instead of a global.
+	global $wpdb;
+	$hubspot_token = bloom_intake_hubspot_token();
+	// Shariful [FIX #4] END
 
 	if ( ! isset( $_POST['bloom_submit'] ) ) {
 		return;
