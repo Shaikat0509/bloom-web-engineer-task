@@ -14,7 +14,7 @@ Ordered by severity, most serious first.
 
 ### High
 
-5. **Any logged-in user could view all enquiries** — the admin page used the `read` capability, so even Subscribers could see clients' personal data → page and export now require `manage_options`.
+5. **Any logged-in user could view all enquiries** — the admin page used the `read` capability, so even Subscribers could see clients' personal data → the menu page is registered with `manage_options` and the page callback re-checks it (defence in depth), so Subscribers/Editors get a 403; the export already requires it (#2).
 6. **SQL injection and reflected XSS in the admin search** — the `s` parameter went straight into the SQL and back into the page → query uses `$wpdb->prepare()` with `$wpdb->esc_like()`, and the value is sanitised and escaped.
 7. **HubSpot outage showed clients an error page and lost the follow-up** — `wp_die()` printed HubSpot's raw error body, a blocking request could hang for 30 s, and the team email was never sent → the enquiry is saved and emailed first, HubSpot sync runs in the background via WP-Cron with retries, and the client always sees the thank-you message.
 8. **Team stopped receiving new-enquiry emails after the SMTP plugin was installed** — the plugin called PHP `mail()` directly, which bypasses SMTP plugins → notifications are sent with `wp_mail()` and the recipient is filterable.

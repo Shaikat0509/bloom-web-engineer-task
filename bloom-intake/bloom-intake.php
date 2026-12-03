@@ -217,11 +217,24 @@ add_action( 'init', 'handle_form' );
  * ---------------------------------------------------------------------- */
 
 function bloom_admin_menu() {
-	add_menu_page( 'Enquiries', 'Enquiries', 'read', 'bloom-enquiries', 'bloom_admin_page' );
+	// [ORIGINAL] 'read' is a capability every logged-in user has (even Subscribers), so anyone
+	// with an account could open the list of clients' personal details.
+	// add_menu_page( 'Enquiries', 'Enquiries', 'read', 'bloom-enquiries', 'bloom_admin_page' );
+
+	// Shariful [FIX #5] START — only administrators (manage_options) get the menu and the page.
+	add_menu_page( 'Enquiries', 'Enquiries', 'manage_options', 'bloom-enquiries', 'bloom_admin_page' );
+	// Shariful [FIX #5] END
 }
 add_action( 'admin_menu', 'bloom_admin_menu' );
 
 function bloom_admin_page() {
+	// Shariful [FIX #5] START — defence in depth: re-check inside the callback, so the data stays
+	// protected even if the page is ever registered elsewhere or with a different capability.
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You do not have permission to view enquiries.', 'bloom-intake' ), 403 );
+	}
+	// Shariful [FIX #5] END
+
 	global $wpdb;
 	$table = $wpdb->prefix . 'bloom_enquiries';
 
