@@ -221,7 +221,19 @@ function bloom_admin_page() {
 	// Shariful [FIX #2] END
 	echo '<table class="widefat"><tr><th>Name</th><th>Email</th><th>Phone</th><th>Funding</th><th>Date</th></tr>';
 	foreach ( $rows as $row ) {
-		echo '<tr><td>' . $row->name . '</td><td>' . $row->email . '</td><td>' . $row->phone . '</td><td>' . $row->funding_status . ' / ' . $row->funding_type . '</td><td>' . $row->created_at . '</td></tr>';
+		// [ORIGINAL] Stored XSS: visitor-submitted values were printed raw into the admin screen.
+		// echo '<tr><td>' . $row->name . '</td><td>' . $row->email . '</td><td>' . $row->phone . '</td><td>' . $row->funding_status . ' / ' . $row->funding_type . '</td><td>' . $row->created_at . '</td></tr>';
+
+		// Shariful [FIX #3] START — escape every value at output time. The data comes from the public
+		// form, so it must be treated as untrusted even after sanitising on input.
+		echo '<tr>'
+			. '<td>' . esc_html( $row->name ) . '</td>'
+			. '<td>' . esc_html( $row->email ) . '</td>'
+			. '<td>' . esc_html( $row->phone ) . '</td>'
+			. '<td>' . esc_html( $row->funding_status . ' / ' . $row->funding_type ) . '</td>'
+			. '<td>' . esc_html( $row->created_at ) . '</td>'
+			. '</tr>';
+		// Shariful [FIX #3] END
 	}
 	echo '</table></div>';
 }

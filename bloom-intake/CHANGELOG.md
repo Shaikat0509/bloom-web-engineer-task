@@ -9,7 +9,7 @@ Ordered by severity, most serious first.
 
 1. **SQL injection in the public form** — raw `$_POST` values were concatenated into the `INSERT`, so any visitor could read or alter the whole database → inserts now use `$wpdb->insert()` with explicit `%s` formats (prepared statement), and every field is unslashed and sanitised first; non-string input (e.g. `name[]=`) is rejected.
 2. **Client data export open to anyone** — `/?bloom_export=1` streamed every enquiry (names, emails, phones, funding status) with no login or permission check → export moved from `init` to an `admin_post_bloom_intake_export` handler (logged-in only, no `nopriv` hook), which requires `manage_options` and a valid nonce; the old URL no longer exports anything.
-3. **Stored XSS in the admin enquiries list** — submitted values were echoed unescaped, so a visitor could plant a script that runs in an administrator's browser (site takeover) → all output escaped with `esc_html()` / `esc_attr()` / `esc_url()`.
+3. **Stored XSS in the admin enquiries list** — submitted values were echoed unescaped, so a visitor could plant a script that runs in an administrator's browser (site takeover) → every enquiry value in the list is escaped at output with `esc_html()`, so stored HTML/JS (including rows saved before #1) is shown as plain text; the export link uses `esc_url()` (#2) and the search box is fixed in #6.
 4. **HubSpot private app token hard-coded in the plugin** — anyone with the code (or a repo/backup leak) gets CRM access, and rotating it needs a code deploy → token is read from a `BLOOM_HUBSPOT_TOKEN` constant defined in `wp-config.php` (fed from an environment variable); the leaked token must be revoked in HubSpot.
 
 ### High
