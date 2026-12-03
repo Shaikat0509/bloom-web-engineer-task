@@ -47,6 +47,7 @@ services:
     volumes:
       - wp_core:/var/www/html
       - ./bloom-intake:/var/www/html/wp-content/plugins/bloom-intake
+      - ./bloom-theme:/var/www/html/wp-content/themes/bloom
       - ./dev/mu-plugins:/var/www/html/wp-content/mu-plugins
 
   # WP-CLI, sharing the same files and database:  docker compose run --rm cli wp <command>
@@ -60,6 +61,7 @@ services:
     volumes:
       - wp_core:/var/www/html
       - ./bloom-intake:/var/www/html/wp-content/plugins/bloom-intake
+      - ./bloom-theme:/var/www/html/wp-content/themes/bloom
       - ./dev/mu-plugins:/var/www/html/wp-content/mu-plugins
 
   # Catches all outgoing mail locally. Web UI: http://localhost:8035
