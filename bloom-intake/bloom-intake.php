@@ -110,6 +110,23 @@ add_shortcode( 'bloom_intake', 'bloom_form' );
  * Handle submission
  * ---------------------------------------------------------------------- */
 
+// Shariful [FIX #1] START — helper used by the SQL injection fix below.
+/**
+ * Read a single POST field as an unslashed string.
+ *
+ * Returns '' when the field is missing or is not a string (e.g. `name[]=x`), so the
+ * sanitize_* functions never receive an array, which would raise a TypeError on PHP 8.
+ */
+function bloom_intake_post_string( string $key ): string {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce check is added in a later fix.
+	if ( ! isset( $_POST[ $key ] ) || ! is_string( $_POST[ $key ] ) ) {
+		return '';
+	}
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised by the caller.
+	return wp_unslash( $_POST[ $key ] );
+}
+// Shariful [FIX #1] END
+
 function handle_form() {
 	global $wpdb, $hubspot_token;
 
@@ -119,12 +136,29 @@ function handle_form() {
 
 	$table = $wpdb->prefix . 'bloom_enquiries';
 
-	$wpdb->query(
-		"INSERT INTO $table (name, email, phone, postcode, funding_status, funding_type, call_time)
-		 VALUES ('" . $_POST['name'] . "', '" . $_POST['email'] . "', '" . $_POST['phone'] . "',
-		 '" . $_POST['postcode'] . "', '" . $_POST['funding_status'] . "', '" . $_POST['funding_type'] . "',
-		 '" . $_POST['call_time'] . "')"
+	// [ORIGINAL] SQL injection: raw $_POST values were concatenated straight into the query.
+	// $wpdb->query(
+	// 	"INSERT INTO $table (name, email, phone, postcode, funding_status, funding_type, call_time)
+	// 	 VALUES ('" . $_POST['name'] . "', '" . $_POST['email'] . "', '" . $_POST['phone'] . "',
+	// 	 '" . $_POST['postcode'] . "', '" . $_POST['funding_status'] . "', '" . $_POST['funding_type'] . "',
+	// 	 '" . $_POST['call_time'] . "')"
+	// );
+
+	// Shariful [FIX #1] START — sanitise every field, then insert with a prepared statement.
+	$data = array(
+		'name'           => sanitize_text_field( bloom_intake_post_string( 'name' ) ),
+		'email'          => sanitize_email( bloom_intake_post_string( 'email' ) ),
+		'phone'          => sanitize_text_field( bloom_intake_post_string( 'phone' ) ),
+		'postcode'       => sanitize_text_field( bloom_intake_post_string( 'postcode' ) ),
+		'funding_status' => sanitize_text_field( bloom_intake_post_string( 'funding_status' ) ),
+		'funding_type'   => sanitize_text_field( bloom_intake_post_string( 'funding_type' ) ),
+		'call_time'      => sanitize_text_field( bloom_intake_post_string( 'call_time' ) ),
 	);
+
+	// $wpdb->insert() escapes every value through prepared placeholders, so input can never
+	// change the SQL statement itself.
+	$wpdb->insert( $table, $data, array( '%s', '%s', '%s', '%s', '%s', '%s', '%s' ) );
+	// Shariful [FIX #1] END
 
 	// Send to HubSpot
 	$response = wp_remote_post(

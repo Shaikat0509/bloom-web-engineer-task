@@ -7,7 +7,7 @@ Ordered by severity, most serious first.
 
 ### Critical
 
-1. **SQL injection in the public form** — raw `$_POST` values were concatenated into the `INSERT`, so any visitor could read or alter the whole database → inserts now use `$wpdb->insert()` with explicit formats after sanitising and validating every field.
+1. **SQL injection in the public form** — raw `$_POST` values were concatenated into the `INSERT`, so any visitor could read or alter the whole database → inserts now use `$wpdb->insert()` with explicit `%s` formats (prepared statement), and every field is unslashed and sanitised first; non-string input (e.g. `name[]=`) is rejected.
 2. **Client data export open to anyone** — `/?bloom_export=1` streamed every enquiry (names, emails, phones, funding status) with no login or permission check → export moved to `admin-post.php`, requires `manage_options` and a nonce.
 3. **Stored XSS in the admin enquiries list** — submitted values were echoed unescaped, so a visitor could plant a script that runs in an administrator's browser (site takeover) → all output escaped with `esc_html()` / `esc_attr()` / `esc_url()`.
 4. **HubSpot private app token hard-coded in the plugin** — anyone with the code (or a repo/backup leak) gets CRM access, and rotating it needs a code deploy → token is read from a `BLOOM_HUBSPOT_TOKEN` constant defined in `wp-config.php` (fed from an environment variable); the leaked token must be revoked in HubSpot.
