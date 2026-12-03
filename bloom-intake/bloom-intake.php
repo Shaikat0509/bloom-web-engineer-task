@@ -10,6 +10,18 @@
  * Your job: review it, fix it and improve it. See TASK-BRIEF in the brief document.
  */
 
+// [ORIGINAL] No guard: the file could be requested directly at
+// /wp-content/plugins/bloom-intake/bloom-intake.php, outside WordPress. It then ran top-level code
+// with no WordPress loaded, crashed with a fatal error (HTTP 500), and on hosts that display errors
+// it printed the server's full file path to the visitor.
+
+// Shariful [FIX #21] START — only run inside WordPress. ABSPATH is defined by wp-load.php, so a
+// direct request stops here silently, before any code runs.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+// Shariful [FIX #21] END
+
 // HubSpot settings
 // [ORIGINAL] Private app token hard-coded in the plugin (value redacted here on purpose —
 // keeping it even in a comment would still leak it; it must also be revoked in HubSpot).
@@ -39,7 +51,11 @@ if ( ! defined( 'BLOOM_NOTIFY_EMAIL' ) ) {
  * Database table
  * ---------------------------------------------------------------------- */
 
-function create_table() {
+// [ORIGINAL] Generic, unprefixed name: if any other plugin or theme declares the same function, PHP stops with a fatal "Cannot redeclare" error and takes the site down.
+// function create_table() {
+// Shariful [FIX #20] START — prefixed name (body unchanged).
+function bloom_intake_create_table() {
+// Shariful [FIX #20] END
 	global $wpdb;
 	$table = $wpdb->prefix . 'bloom_enquiries';
 
@@ -84,14 +100,18 @@ function create_table() {
 
 // Shariful [FIX #13] START — create/upgrade the table only when needed.
 
-// Bump this whenever the CREATE TABLE statement in create_table() changes.
+// Bump this whenever the CREATE TABLE statement in bloom_intake_create_table() changes.
 define( 'BLOOM_INTAKE_DB_VERSION', '1.1.0' ); // 1.1.0: phone int(11) → varchar(20) (FIX #12).
 
 /**
  * Create or upgrade the table and record which schema version is installed.
  */
 function bloom_intake_install(): void {
-	create_table();
+	// [ORIGINAL, superseded by FIX #20] Called the old unprefixed name.
+	// create_table();
+	// Shariful [FIX #20] START — prefixed name.
+	bloom_intake_create_table();
+	// Shariful [FIX #20] END
 	update_option( 'bloom_intake_db_version', BLOOM_INTAKE_DB_VERSION ); // Autoloaded: read with no extra query.
 }
 register_activation_hook( __FILE__, 'bloom_intake_install' );
@@ -172,7 +192,11 @@ define( 'BLOOM_INTAKE_VERSION', '1.1.0' );
  * content contains [bloom_intake]. Loading it in <head> (not later from the shortcode) avoids
  * a flash of unstyled form / layout shift.
  */
-function bloom_assets() {
+// [ORIGINAL, superseded by FIX #20] Prefix too generic ("bloom_" could be any Bloom theme/plugin).
+// function bloom_assets() {
+// Shariful [FIX #20] START — prefixed name (body unchanged).
+function bloom_intake_enqueue_assets() {
+// Shariful [FIX #20] END
 	wp_register_style( 'bloom-intake', plugin_dir_url( __FILE__ ) . 'bloom-intake.css', array(), BLOOM_INTAKE_VERSION );
 
 	$post = get_post();
@@ -180,7 +204,11 @@ function bloom_assets() {
 		wp_enqueue_style( 'bloom-intake' );
 	}
 }
-add_action( 'wp_enqueue_scripts', 'bloom_assets' );
+// [ORIGINAL, superseded by FIX #20] Hooked the old name.
+// add_action( 'wp_enqueue_scripts', 'bloom_assets' );
+// Shariful [FIX #20] START — prefixed name.
+add_action( 'wp_enqueue_scripts', 'bloom_intake_enqueue_assets' );
+// Shariful [FIX #20] END
 // Shariful [FIX #14] END
 
 
@@ -188,7 +216,11 @@ add_action( 'wp_enqueue_scripts', 'bloom_assets' );
  * Shortcode: [bloom_intake]
  * ---------------------------------------------------------------------- */
 
-function bloom_form() {
+// [ORIGINAL] Prefix too generic ("bloom_" could be any Bloom theme/plugin).
+// function bloom_form() {
+// Shariful [FIX #20] START — prefixed name (body unchanged).
+function bloom_intake_render_form() {
+// Shariful [FIX #20] END
 	// [ORIGINAL] Reflected XSS: ?name= from the URL was echoed unescaped, so a crafted link like
 	// /get-started/?sent=1&name=<script>…</script> ran the attacker's script on Bloom's site.
 	// if ( isset( $_GET['sent'] ) ) {
@@ -437,16 +469,20 @@ function bloom_intake_field_error( array $errors, string $field ): void {
 // page heading (with block themes, before <!DOCTYPE html> itself).
 // add_shortcode( 'bloom_intake', 'bloom_form' );
 
-// Shariful [FIX #11] START — capture bloom_form()'s output and return it, so WordPress places the
+// Shariful [FIX #11] START — capture bloom_intake_render_form()'s output and return it, so WordPress places the
 // form exactly where [bloom_intake] sits in the page content.
 function bloom_intake_shortcode(): string {
-	// Shariful [FIX #14] START — fallback for places bloom_assets() can't see in advance (a widget,
+	// Shariful [FIX #14] START — fallback for places bloom_intake_enqueue_assets() can't see in advance (a widget,
 	// a template, another post type's field). Enqueueing twice is harmless; WordPress dedupes.
 	wp_enqueue_style( 'bloom-intake' );
 	// Shariful [FIX #14] END
 
 	ob_start();
-	bloom_form();
+	// [ORIGINAL, superseded by FIX #20] Called the old name.
+	// bloom_form();
+	// Shariful [FIX #20] START — prefixed name.
+	bloom_intake_render_form();
+	// Shariful [FIX #20] END
 	return (string) ob_get_clean();
 }
 add_shortcode( 'bloom_intake', 'bloom_intake_shortcode' );
@@ -465,7 +501,7 @@ add_shortcode( 'bloom_intake', 'bloom_intake_shortcode' );
  * sanitize_* functions never receive an array, which would raise a TypeError on PHP 8.
  */
 function bloom_intake_post_string( string $key ): string {
-	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- handle_form() verifies the nonce before using any field (FIX #9).
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- bloom_intake_handle_form() verifies the nonce before using any field (FIX #9).
 	if ( ! isset( $_POST[ $key ] ) || ! is_string( $_POST[ $key ] ) ) {
 		return '';
 	}
@@ -474,7 +510,11 @@ function bloom_intake_post_string( string $key ): string {
 }
 // Shariful [FIX #1] END
 
-function handle_form() {
+// [ORIGINAL] Generic, unprefixed name: if any other plugin or theme declares the same function, PHP stops with a fatal "Cannot redeclare" error and takes the site down.
+// function handle_form() {
+// Shariful [FIX #20] START — prefixed name (body unchanged).
+function bloom_intake_handle_form() {
+// Shariful [FIX #20] END
 	// [ORIGINAL] Pulled the hard-coded token in from a global variable.
 	// global $wpdb, $hubspot_token;
 
@@ -483,9 +523,18 @@ function handle_form() {
 	// The token is read where it is used: bloom_intake_hubspot_sync() (see FIX #7).
 	// Shariful [FIX #4] END
 
-	if ( ! isset( $_POST['bloom_submit'] ) ) {
+	// [ORIGINAL] Only checked for the submit button's field, on every request.
+	// if ( ! isset( $_POST['bloom_submit'] ) ) {
+	// 	return;
+	// }
+
+	// Shariful [FIX #17] START — bail out immediately unless this is a POST of our form, so normal
+	// page views (GET/HEAD) do no work at all.
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing -- only detects our form; the nonce is verified below (FIX #9).
+	if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $_POST['bloom_submit'] ) ) {
 		return;
 	}
+	// Shariful [FIX #17] END
 
 	// Shariful [FIX #9] START — CSRF protection: only accept submissions that carry a valid nonce
 	// from our own form. Checked before any input is used.
@@ -834,25 +883,53 @@ function bloom_intake_hubspot_sync( $enquiry_id, $attempt = 1 ): void {
 }
 add_action( 'bloom_intake_hubspot_sync', 'bloom_intake_hubspot_sync', 10, 2 );
 // Shariful [FIX #7] END
-add_action( 'init', 'handle_form' );
+// [ORIGINAL] Ran on `init`, i.e. on every request WordPress handles — front end, admin screens,
+// AJAX, REST, cron — even though only a front-end POST of our own form needs it.
+// add_action( 'init', 'handle_form' );
+
+// Shariful [FIX #17] START — handle the form only on front-end page requests. template_redirect
+// fires once per front-end page load, after the main query and before any output, so the handler
+// can still redirect; it never runs for wp-admin, admin-ajax.php, the REST API or WP-Cron.
+// [ORIGINAL, superseded by FIX #20] Hooked the old unprefixed name.
+// add_action( 'template_redirect', 'handle_form' );
+// Shariful [FIX #20] START — prefixed name.
+add_action( 'template_redirect', 'bloom_intake_handle_form' );
+// Shariful [FIX #20] END
+// Shariful [FIX #17] END
 
 
 /* -------------------------------------------------------------------------
  * Admin page: list enquiries
  * ---------------------------------------------------------------------- */
 
-function bloom_admin_menu() {
+// [ORIGINAL] Prefix too generic ("bloom_" could be any Bloom theme/plugin).
+// function bloom_admin_menu() {
+// Shariful [FIX #20] START — prefixed name (body unchanged).
+function bloom_intake_admin_menu() {
+// Shariful [FIX #20] END
 	// [ORIGINAL] 'read' is a capability every logged-in user has (even Subscribers), so anyone
 	// with an account could open the list of clients' personal details.
 	// add_menu_page( 'Enquiries', 'Enquiries', 'read', 'bloom-enquiries', 'bloom_admin_page' );
 
 	// Shariful [FIX #5] START — only administrators (manage_options) get the menu and the page.
-	add_menu_page( 'Enquiries', 'Enquiries', 'manage_options', 'bloom-enquiries', 'bloom_admin_page' );
+	// [ORIGINAL, superseded by FIX #20] Pointed at the old page callback name.
+	// add_menu_page( 'Enquiries', 'Enquiries', 'manage_options', 'bloom-enquiries', 'bloom_admin_page' );
+	// Shariful [FIX #20] START — prefixed name (menu slug unchanged, so admin URLs stay the same).
+	add_menu_page( 'Enquiries', 'Enquiries', 'manage_options', 'bloom-enquiries', 'bloom_intake_admin_page' );
+	// Shariful [FIX #20] END
 	// Shariful [FIX #5] END
 }
-add_action( 'admin_menu', 'bloom_admin_menu' );
+// [ORIGINAL] Hooked the old name.
+// add_action( 'admin_menu', 'bloom_admin_menu' );
+// Shariful [FIX #20] START — prefixed name.
+add_action( 'admin_menu', 'bloom_intake_admin_menu' );
+// Shariful [FIX #20] END
 
-function bloom_admin_page() {
+// [ORIGINAL] Prefix too generic ("bloom_" could be any Bloom theme/plugin).
+// function bloom_admin_page() {
+// Shariful [FIX #20] START — prefixed name (body unchanged).
+function bloom_intake_admin_page() {
+// Shariful [FIX #20] END
 	// Shariful [FIX #5] START — defence in depth: re-check inside the callback, so the data stays
 	// protected even if the page is ever registered elsewhere or with a different capability.
 	if ( ! current_user_can( 'manage_options' ) ) {
@@ -872,13 +949,61 @@ function bloom_admin_page() {
 	// prepare() then quotes the whole value, so it can never change the SQL.
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search on an admin screen.
 	$search = isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-	$rows   = $wpdb->get_results(
+	// [ORIGINAL, superseded by FIX #19] Loaded every matching row in one go, with no LIMIT.
+	// $rows   = $wpdb->get_results(
+	// 	$wpdb->prepare(
+	// 		"SELECT * FROM {$table} WHERE name LIKE %s ORDER BY id DESC",
+	// 		'%' . $wpdb->esc_like( $search ) . '%'
+	// 	)
+	// );
+	// Shariful [FIX #6] END
+
+	// Shariful [FIX #19] START — paginate: count the matches, then fetch one page of rows only.
+	$like = '%' . $wpdb->esc_like( $search ) . '%';
+
+	/**
+	 * Number of enquiries shown per admin page.
+	 *
+	 * @param int $per_page Default 20.
+	 */
+	$per_page = max( 1, (int) apply_filters( 'bloom_intake_admin_per_page', 20 ) );
+
+	// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is $wpdb->prefix + a constant string.
+	$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE name LIKE %s", $like ) );
+
+	$total_pages = max( 1, (int) ceil( $total / $per_page ) );
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only page number.
+	$paged  = min( $total_pages, max( 1, absint( $_GET['paged'] ?? 1 ) ) ); // Out-of-range pages show the last page.
+	$offset = ( $paged - 1 ) * $per_page;
+
+	// Only the columns the table shows; LIMIT/OFFSET keeps memory and query time flat as the table grows.
+	$rows = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT * FROM {$table} WHERE name LIKE %s ORDER BY id DESC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is $wpdb->prefix + a constant string.
-			'%' . $wpdb->esc_like( $search ) . '%'
+			"SELECT name, email, phone, funding_status, funding_type, created_at FROM {$table} WHERE name LIKE %s ORDER BY id DESC LIMIT %d OFFSET %d",
+			$like,
+			$per_page,
+			$offset
 		)
 	);
-	// Shariful [FIX #6] END
+	// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+	// Standard WordPress admin pagination links; add_query_arg() on the current URL keeps ?page= and ?s=.
+	$pagination = paginate_links(
+		array(
+			'base'      => add_query_arg( 'paged', '%#%' ),
+			'format'    => '',
+			'current'   => $paged,
+			'total'     => $total_pages,
+			'prev_text' => __( '&laquo; Previous', 'bloom-intake' ),
+			'next_text' => __( 'Next &raquo;', 'bloom-intake' ),
+		)
+	);
+	/* translators: %s: number of enquiries. */
+	$count_text = sprintf( _n( '%s enquiry', '%s enquiries', $total, 'bloom-intake' ), number_format_i18n( $total ) );
+	$tablenav   = '<div class="tablenav"><div class="tablenav-pages"><span class="displaying-num">' . esc_html( $count_text ) . '</span> '
+		. ( $pagination ? '<span class="pagination-links">' . $pagination . '</span>' : '' ) // paginate_links() escapes its URLs.
+		. '</div><br class="clear"></div>';
+	// Shariful [FIX #19] END
 
 	echo '<div class="wrap"><h1>Enquiries</h1>';
 	// [ORIGINAL] Reflected XSS: the search term was echoed back into the value attribute unescaped.
@@ -894,7 +1019,16 @@ function bloom_admin_page() {
 	$export_url = wp_nonce_url( admin_url( 'admin-post.php?action=bloom_intake_export' ), 'bloom_intake_export' );
 	echo '<a href="' . esc_url( $export_url ) . '">Export CSV</a>';
 	// Shariful [FIX #2] END
-	echo '<table class="widefat"><tr><th>Name</th><th>Email</th><th>Phone</th><th>Funding</th><th>Date</th></tr>';
+	// [ORIGINAL, superseded by FIX #19] Table opened with no count, pagination or empty state.
+	// echo '<table class="widefat"><tr><th>Name</th><th>Email</th><th>Phone</th><th>Funding</th><th>Date</th></tr>';
+
+	// Shariful [FIX #19] START — count + page links above and below the table, and an empty state.
+	echo $tablenav; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
+	echo '<table class="widefat striped"><tr><th>Name</th><th>Email</th><th>Phone</th><th>Funding</th><th>Date</th></tr>';
+	if ( ! $rows ) {
+		echo '<tr><td colspan="5">' . esc_html__( 'No enquiries found.', 'bloom-intake' ) . '</td></tr>';
+	}
+	// Shariful [FIX #19] END
 	foreach ( $rows as $row ) {
 		// [ORIGINAL] Stored XSS: visitor-submitted values were printed raw into the admin screen.
 		// echo '<tr><td>' . $row->name . '</td><td>' . $row->email . '</td><td>' . $row->phone . '</td><td>' . $row->funding_status . ' / ' . $row->funding_type . '</td><td>' . $row->created_at . '</td></tr>';
@@ -918,7 +1052,14 @@ function bloom_admin_page() {
 			. '</tr>';
 		// Shariful [FIX #3] END
 	}
-	echo '</table></div>';
+	// [ORIGINAL, superseded by FIX #19]
+	// echo '</table></div>';
+
+	// Shariful [FIX #19] START
+	echo '</table>';
+	echo $tablenav; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
+	echo '</div>';
+	// Shariful [FIX #19] END
 }
 
 
@@ -926,7 +1067,11 @@ function bloom_admin_page() {
  * CSV export
  * ---------------------------------------------------------------------- */
 
-function bloom_export() {
+// [ORIGINAL] Prefix too generic ("bloom_" could be any Bloom theme/plugin).
+// function bloom_export() {
+// Shariful [FIX #20] START — prefixed name (body unchanged).
+function bloom_intake_export() {
+// Shariful [FIX #20] END
 	// [ORIGINAL] The only check was whether the query var existed — no login, no capability, no nonce.
 	// if ( ! isset( $_GET['bloom_export'] ) ) {
 	// 	return;
@@ -939,21 +1084,88 @@ function bloom_export() {
 	check_admin_referer( 'bloom_intake_export' ); // Verifies the nonce; dies with 403 on failure (blocks CSRF-style link tricks).
 	// Shariful [FIX #2] END
 
-	global $wpdb;
-	$rows = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}bloom_enquiries", ARRAY_A );
+	// [ORIGINAL] No header row (the team had to guess which column was which), SELECT * in no set
+	// order, and values written raw: a "name" like =HYPERLINK(...) or @SUM(...) runs as a formula
+	// when the file is opened in Excel/Sheets (CSV injection), on the admin's own computer.
+	// global $wpdb;
+	// $rows = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}bloom_enquiries", ARRAY_A );
+	//
+	// header( 'Content-Type: text/csv' );
+	// header( 'Content-Disposition: attachment; filename=enquiries.csv' );
+	// $out = fopen( 'php://output', 'w' );
+	// foreach ( $rows as $row ) {
+	// 	fputcsv( $out, $row );
+	// }
+	// exit;
 
-	header( 'Content-Type: text/csv' );
-	header( 'Content-Disposition: attachment; filename=enquiries.csv' );
+	// Shariful [FIX #18] START — header row, fixed column order, formula-safe cells.
+	global $wpdb;
+
+	// Column => header label. The same list drives the SELECT and the header, so they can't drift apart.
+	$columns = array(
+		'id'             => __( 'ID', 'bloom-intake' ),
+		'created_at'     => __( 'Received', 'bloom-intake' ),
+		'name'           => __( 'Name', 'bloom-intake' ),
+		'email'          => __( 'Email', 'bloom-intake' ),
+		'phone'          => __( 'Phone', 'bloom-intake' ),
+		'postcode'       => __( 'Postcode', 'bloom-intake' ),
+		'funding_status' => __( 'Funding status', 'bloom-intake' ),
+		'funding_type'   => __( 'Funding type', 'bloom-intake' ),
+		'call_time'      => __( 'Best time to call', 'bloom-intake' ),
+	);
+
+	// Column names come from the fixed list above, never from the request.
+	$rows = $wpdb->get_results( 'SELECT ' . implode( ', ', array_keys( $columns ) ) . " FROM {$wpdb->prefix}bloom_enquiries ORDER BY id ASC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery -- no user input in the query.
+
+	nocache_headers(); // Personal data: don't let browsers or proxies cache the file.
+	header( 'Content-Type: text/csv; charset=utf-8' );
+	header( 'Content-Disposition: attachment; filename="bloom-enquiries-' . wp_date( 'Y-m-d' ) . '.csv"' );
+	header( 'X-Content-Type-Options: nosniff' );
+
 	$out = fopen( 'php://output', 'w' );
+	fwrite( $out, "\xEF\xBB\xBF" ); // UTF-8 BOM so Excel shows names like "Zoë" or "O’Brien" correctly.
+
+	// Empty $escape = standard RFC 4180 quoting (and avoids the PHP 8.4 deprecation of the default).
+	fputcsv( $out, array_values( $columns ), ',', '"', '' );
 	foreach ( $rows as $row ) {
-		fputcsv( $out, $row );
+		fputcsv( $out, array_map( 'bloom_intake_csv_cell', array_values( $row ) ), ',', '"', '' );
 	}
+	fclose( $out );
 	exit;
+	// Shariful [FIX #18] END
 }
+
+// Shariful [FIX #18] START — CSV injection protection.
+/**
+ * Make a value safe to open in a spreadsheet.
+ *
+ * Excel, LibreOffice and Google Sheets treat a cell starting with = + - @ (or a tab / carriage
+ * return, which some apps strip first) as a formula. Prefixing a single quote makes it plain text
+ * (OWASP "CSV Injection" guidance). Plain numbers, e.g. a phone stored as +61412345678, can't run
+ * anything, so they're left untouched to keep the data clean.
+ *
+ * @param mixed $value Raw database value.
+ * @return string
+ */
+function bloom_intake_csv_cell( $value ): string {
+	$value = (string) $value;
+	if ( '' === $value || preg_match( '/^[+-]?\d+(\.\d+)?$/', $value ) ) {
+		return $value;
+	}
+	if ( in_array( $value[0], array( '=', '+', '-', '@', "\t", "\r" ), true ) ) {
+		return "'" . $value;
+	}
+	return $value;
+}
+// Shariful [FIX #18] END
 // [ORIGINAL] Ran on every front-end and admin request for every visitor.
 // add_action( 'init', 'bloom_export' );
 
 // Shariful [FIX #2] START — admin-post.php only fires "admin_post_{action}" for logged-in users;
 // there is deliberately no "admin_post_nopriv_" hook, so logged-out visitors can never reach it.
-add_action( 'admin_post_bloom_intake_export', 'bloom_export' );
+// [ORIGINAL, superseded by FIX #20] Hooked the old name.
+// add_action( 'admin_post_bloom_intake_export', 'bloom_export' );
+// Shariful [FIX #20] START — prefixed name.
+add_action( 'admin_post_bloom_intake_export', 'bloom_intake_export' );
+// Shariful [FIX #20] END
 // Shariful [FIX #2] END
