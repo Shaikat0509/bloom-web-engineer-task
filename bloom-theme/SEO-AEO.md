@@ -5,9 +5,9 @@
 - A descriptive title: "Get Started: Book a Free Intro Call | Bloom Home Services".
 - A meta description editors set in the page Excerpt.
 - Canonical URL and Open Graph tags.
-- Fast on mobile (Lighthouse 100 in all categories, no layout shift): system fonts, an AVIF/WebP hero, no jQuery.
+- Fast on mobile (Lighthouse 100 in all categories, almost no layout shift): AVIF/WebP photos, one small font, no jQuery.
 
-**AEO:** the two sentences under the H1 directly answer "How do I get started with Bloom?". The FAQ uses real questions as headings, with short answers that are always visible.
+**AEO:** the three sentences under the H1 directly answer "How do I get started with Bloom?". The FAQ uses real questions as headings, with short answers that are always visible.
 
 **GEO:**
 - One JSON-LD graph: LocalBusiness (address, phone, hours, areas served), WebSite and FAQPage.

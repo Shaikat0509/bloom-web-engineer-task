@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BLOOM_THEME_VERSION', '1.0.0' );
+define( 'BLOOM_THEME_VERSION', '2.0.0' );
 
 /**
  * Business details (name, address, phone). Facts come from the knowledge base in the test pack;
@@ -71,6 +71,39 @@ function bloom_theme_faqs(): array {
 	);
 }
 
+/** The logo: a flower made of five petals, and the business name. */
+function bloom_theme_logo(): string {
+	$petals = '';
+	foreach ( array( 0, 72, 144, 216, 288 ) as $angle ) {
+		$petals .= '<path transform="rotate(' . $angle . ' 24 24)" d="M24 23C15 17 16 7 24 3c8 4 9 14 0 20z"/>';
+	}
+	return '<a class="bl-logo" href="' . esc_url( home_url( '/get-started/' ) ) . '">'
+		. '<svg aria-hidden="true" viewBox="0 0 48 48" width="44" height="44"><g fill="currentColor">' . $petals . '</g><circle cx="24" cy="24" r="4" fill="#f4b942"/></svg>'
+		. '<span>Bloom<small>' . esc_html__( 'Home Services', 'bloom' ) . '</small></span></a>';
+}
+
+/**
+ * A responsive photo: AVIF, then WebP, then JPEG. The browser downloads only the size it needs, and
+ * width/height reserve the space so nothing jumps.
+ *
+ * @param string $name     File name start in assets/images (made by tools/build-images.py).
+ * @param string $alt      Alternative text.
+ * @param string $sizes    How wide the photo is shown.
+ * @param bool   $priority True for the first photo on the page (loads straight away).
+ */
+function bloom_theme_picture( string $name, string $alt, string $sizes, bool $priority ): string {
+	$sources = '';
+	foreach ( array( 'avif', 'webp' ) as $type ) {
+		$set = array();
+		foreach ( array( 480, 800, 1200, 1600 ) as $width ) {
+			$set[] = get_theme_file_uri( "assets/images/{$name}-{$width}.{$type}" ) . " {$width}w";
+		}
+		$sources .= '<source type="image/' . $type . '" srcset="' . esc_attr( implode( ', ', $set ) ) . '" sizes="' . esc_attr( $sizes ) . '">';
+	}
+	return '<picture class="bl-photo">' . $sources . '<img src="' . esc_url( get_theme_file_uri( "assets/images/{$name}-1200.jpg" ) )
+		. '" width="1200" height="800" alt="' . esc_attr( $alt ) . '" ' . ( $priority ? 'fetchpriority="high" decoding="sync"' : 'loading="lazy" decoding="async"' ) . '></picture>';
+}
+
 /** Is this the Get Started page? (The page with the slug "get-started".) */
 function bloom_theme_is_get_started(): bool {
 	return is_page( 'get-started' );
@@ -85,6 +118,32 @@ add_action(
 	static function (): void {
 		wp_enqueue_style( 'bloom', get_stylesheet_uri(), array(), BLOOM_THEME_VERSION );
 	}
+);
+
+// After the form is sent (or has errors) the page reloads at the top. On a phone the form is further
+// down, so bring the message into view.
+add_action(
+	'wp_footer',
+	static function (): void {
+		if ( bloom_theme_is_get_started() ) {
+			wp_print_inline_script_tag( "document.querySelector('.bloom-errors,.bloom-success')?.scrollIntoView({block:'center'});" );
+		}
+	}
+);
+
+// Reword two of the plugin's translatable texts for this page: the button says what the visitor gets,
+// and the phone hint fits on one line.
+add_filter(
+	'gettext_bloom-intake',
+	static function ( string $translation, string $text ): string {
+		$reworded = array(
+			'Send' => __( 'Request my free call', 'bloom' ),
+			'Australian mobile or landline, e.g. 0412 345 678 or 02 9876 5432' => __( 'Australian, e.g. 0412 345 678', 'bloom' ),
+		);
+		return $reworded[ $text ] ?? $translation;
+	},
+	10,
+	2
 );
 
 // The emoji detection script and styles are inline JS/CSS on every page, for emoji the system
@@ -152,7 +211,7 @@ add_action(
 			'og:description' => $description,
 			'og:url'         => $url,
 			'og:image'       => $image,
-			'og:image:alt'   => __( 'A family home with a flowering garden at sunrise', 'bloom' ),
+			'og:image:alt'   => __( 'A smiling older woman holding a cup of tea', 'bloom' ),
 		);
 		foreach ( $og as $property => $content ) {
 			echo '<meta property="' . esc_attr( $property ) . '" content="' . esc_attr( $content ) . '">' . "\n";
