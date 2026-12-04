@@ -19,3 +19,6 @@ node_modules/
 
 # Bloom theme: regenerable placeholder source picture (tools/make-placeholder-hero.py)
 bloom-theme/tools/hero-source.png
+
+# Unreviewed agent test output (the reviewed copy is ai-agent/test_results.md)
+ai-agent/test_results_raw.md
