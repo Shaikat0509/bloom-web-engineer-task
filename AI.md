@@ -37,4 +37,15 @@ replies were read in full. A second check now compares each reply with the knowl
 
 Claude ran most of these checks and reported the results to me.
 
-**What I checked myself:** TODO
+### What I checked myself
+
+- **Every code change, one fix at a time.** For each plugin fix I went through the old code, the new code
+  and the test results before starting the next one.
+- **The plugin on a running site.** I used it on my local WordPress site while it was being fixed.
+- **The HubSpot connection.** I set up the test account and access token, and confirmed the connection
+  worked.
+- **Whether the work was needed.** Once the plugin was done, I asked whether every plugin fix was really in the
+  brief. The plugin README now separates the required fixes from the extras.
+- **The Lighthouse score, in my own browser.** Claude reported 100 in every category. I ran it in Chrome
+  DevTools and got 77 for Best Practices. The WordPress admin bar was affecting my result. With the bar
+  off, I ran it again in DevTools and got 99, 100, 100 and 100.

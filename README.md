@@ -7,9 +7,12 @@
 | 3. Survey follow-up script | [`survey-task/`](survey-task/) | [Outputs](survey-task/output/), [README](survey-task/README.md) |
 | 4. Theme and Get Started page | [`bloom-theme/`](bloom-theme/) | [SEO-AEO notes](bloom-theme/SEO-AEO.md), [mobile screenshot](bloom-theme/docs/mobile-full-page.jpg), [README](bloom-theme/README.md) |
 
+**Live demo of parts 1 and 4:** <https://bloom-live.wowstudio.dev/>. Please use made-up details in the form. HubSpot
+is switched off there on purpose, so visitors can't add contacts to the CRM.
+
 How I used AI: [AI.md](AI.md)
 
-**Hours spent:** TODO
+**Hours spent:** 8.5 in total: 7.5 on the four parts, and 1 on putting a demo site live.
 
 ## Run it
 
