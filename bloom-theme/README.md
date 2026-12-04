@@ -60,5 +60,4 @@ them, so they can't disagree.
 
 ## Local development
 
-`docker compose up -d`, then `docker compose run --rm cli wp theme activate bloom`. The page is at
-<http://localhost:8090/get-started/>.
+Run `sh dev/setup.sh` from the repo root. The page is at <http://localhost:8090/get-started/>.

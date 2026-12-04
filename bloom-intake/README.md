@@ -175,7 +175,7 @@ Mailpit for email). There are no automated tests yet.
 
 ### Local development (repo root)
 
-- **Start:** `docker compose up -d`
+- **Start:** `sh dev/setup.sh` the first time, then `docker compose up -d`
 - **Site:** <http://localhost:8090>. Emails go to Mailpit at <http://localhost:8035>.
 - **WP-CLI:** `docker compose run --rm cli wp …`
 - **HubSpot token:** put it in the git-ignored `.env` (copy `.env.example`).
