@@ -1,8 +1,8 @@
 /*
 Theme Name: Bloom
-Description: Lightweight block theme for Bloom Home Services. System fonts, no page builder, no jQuery; built for older visitors (large text, strong contrast, big buttons, click-to-call).
+Description: Lightweight block theme for Bloom Home Services. No page builder, no jQuery; built for older visitors (large text, strong contrast, big buttons, click-to-call).
 Author: Shariful
-Version: 1.0.0
+Version: 2.0.0
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.1
@@ -12,52 +12,143 @@ Text Domain: bloom
 */
 
 /*
- * Almost all styling lives in theme.json (WordPress turns it into one small inline stylesheet).
- * This file holds the few rules theme.json can't express. It is enqueued by functions.php.
+ * Colours, type sizes and fonts are in theme.json. One signature shape: photos and the form card have
+ * a single large "petal" corner. Rose always means "request a call".
  */
+:root { --petal: clamp(3.5rem, 8vw, 7rem); --gap: clamp(3.5rem, 8vw, 6.5rem); --gold: #f4b942; }
 
-/* Keyboard focus: a thick, high-contrast ring on everything focusable (WCAG 2.4.7 / 2.4.11). */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-	outline: 3px solid var(--wp--preset--color--focus);
-	outline-offset: 3px;
-}
-
-/* Header: site name left, click-to-call right; wraps on very small screens. */
-.bloom-header .bloom-call .wp-block-button__link { white-space: nowrap; }
-
-/* Hero image: the width/height attributes reserve the space before it loads (no layout jump). */
-.bloom-hero-media img {
-	display: block;
-	width: 100%;
-	height: auto;
-	aspect-ratio: 4 / 3;
-	object-fit: cover;
-	border-radius: 12px;
-}
-
-/* Telephone links read as a number, not a sentence, and never break across lines. */
+/* ---------- Base ---------- */
+html { scroll-padding-top: 6rem; }
+.wp-site-blocks > *, .bl-main > * { margin-block: 0; }
+.bl-wrap { width: min(1200px, 100% - 2.5rem); margin-inline: auto; }
+.bl-main h2 { margin: 0; font-size: var(--wp--preset--font-size--x-large); text-wrap: balance; }
+.bl-main h3 { margin: 0; font-size: var(--wp--preset--font-size--large); }
 a[href^="tel:"] { white-space: nowrap; }
+:where(a, button, input, select):focus-visible { outline: 3px solid var(--wp--preset--color--focus); outline-offset: 3px; }
+:is(.bl-hero__pitch, .bl-close, .bl-footer) a:focus-visible { outline-color: var(--gold); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
-/* The intake form (plugin markup, theme look): match the theme's buttons and type. */
-.bloom-form .bloom-submit {
-	width: 100%;
-	min-height: 52px;
-	border: 0;
-	border-radius: 8px;
-	background: var(--wp--preset--color--primary);
-	color: var(--wp--preset--color--base);
-	font-size: var(--wp--preset--font-size--medium);
+/* ---------- Buttons ---------- */
+.bl-btn, .bloom-form .bloom-submit {
+	display: inline-flex; box-sizing: border-box; align-items: center; justify-content: center; min-height: 56px; padding: 0.75rem 1.75rem;
+	border: 2px solid transparent; border-radius: 999px; background: var(--wp--preset--color--accent); color: #fff;
+	font: 700 1.1875rem/1.2 var(--wp--preset--font-family--system); text-decoration: none; cursor: pointer;
 }
-.bloom-form .bloom-submit:hover { background: var(--wp--preset--color--primary-dark); }
-@media (min-width: 600px) {
-	.bloom-form .bloom-submit { width: auto; }
+.bl-btn:hover, .bloom-form .bloom-submit:hover { background: var(--wp--preset--color--accent-dark); color: #fff; }
+.bl-btn--ghost { border-color: currentColor; background: transparent; }
+.bl-btn--ghost:hover { background: #fff; color: var(--wp--preset--color--primary); }
+.bl-btn--light { background: #fff; color: var(--wp--preset--color--accent-dark); }
+.bl-btn--light:hover { background: var(--wp--preset--color--soft); color: var(--wp--preset--color--accent-dark); }
+
+/* ---------- Header ---------- */
+.bl-sticky { position: sticky; top: var(--wp-admin--admin-bar--height, 0px); z-index: 10; background: #fff; box-shadow: 0 1px 0 #d3e0dc; }
+.bl-header__row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.75rem; }
+.bl-logo { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--wp--preset--color--accent); text-decoration: none; }
+.bl-logo span { color: var(--wp--preset--color--primary); font: 700 1.625rem/1 var(--wp--preset--font-family--display); }
+.bl-logo small { display: block; margin-top: 0.2rem; font: 600 0.875rem/1 var(--wp--preset--font-family--system); }
+.bl-nav { display: none; gap: 2rem; }
+.bl-nav a { padding-block: 0.75rem; color: var(--wp--preset--color--contrast); font-size: 1.125rem; font-weight: 600; text-decoration: none; }
+.bl-nav a:hover { text-decoration: underline; text-underline-offset: 0.35em; }
+.bl-call {
+	display: inline-flex; box-sizing: border-box; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0.4rem 1.1rem; border-radius: 999px;
+	background: var(--wp--preset--color--soft); color: var(--wp--preset--color--primary); font-size: 1.125rem; font-weight: 700; text-decoration: none;
+}
+.bl-call:hover { background: var(--wp--preset--color--primary); color: #fff; }
+@media (max-width: 600px) {
+	.bl-sticky { top: 0; } /* WordPress's admin bar scrolls away at this size. */
+	.bl-call { padding-inline: 0.8rem; font-size: 1rem; }
+	.bl-call__label, .bl-header .bl-logo small { display: none; }
 }
 
-/* FAQ: comfortable spacing between question/answer pairs. */
-.bloom-faq h3 { margin-block-start: var(--wp--preset--spacing--40); }
-.bloom-faq h3 + p { margin-block-start: var(--wp--preset--spacing--10); }
+/* ---------- Hero: promise and photo on the left, form on the right ---------- */
+.bl-hero { padding-block: clamp(1.75rem, 3vw, 2.25rem); background: var(--wp--preset--color--primary); color: #fff; }
+.bl-hero__grid { display: grid; gap: 2.5rem; }
+.bl-hero__grid > * { min-width: 0; margin: 0; }
+.bl-hero__pitch { display: flex; flex-direction: column; gap: 1.25rem; }
+.bl-hero h1 { margin: 0; color: #fff; text-wrap: balance; }
+.bl-hero__lead { max-width: 36em; margin: 0; font-size: 1.25rem; line-height: 1.5; }
+.bl-hero__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0; }
+.bl-photo img { display: block; width: 100%; height: auto; border-radius: 1rem 1rem var(--petal) 1rem; object-fit: cover; }
 
-/* Respect "reduce motion" (no smooth scrolling for people who turned animation off). */
-@media (prefers-reduced-motion: no-preference) {
-	html { scroll-behavior: smooth; }
+/* ---------- Form card ---------- */
+.bl-card { padding: clamp(1.25rem, 3vw, 2rem); border-radius: 1rem var(--petal) 1rem 1rem; background: #fff; color: var(--wp--preset--color--contrast); }
+.bl-card h2 { margin: 0 2rem 0.5rem 0; font-size: 1.5625rem; }
+.bloom-form { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.85rem 1rem; align-items: end; }
+.bloom-form > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+.bloom-form label, .bloom-form .bloom-field:first-of-type label { margin: 0 0 0.25rem; font-size: 1.0625rem; }
+.bloom-form .bloom-form-note, .bloom-form .bloom-hint { margin: 0 0 0.25rem; font-size: 1rem; line-height: 1.35; color: var(--wp--preset--color--muted); }
+.bloom-form input:is([type=text], [type=email], [type=tel]), .bloom-form select { min-height: 50px; border-color: #5d7673; border-radius: 0.5rem; font-size: 1.0625rem; }
+.bloom-form .bloom-input-short { max-width: none; }
+.bloom-form .bloom-consent { margin: 0; }
+.bloom-form .bloom-consent label { margin: 0; }
+.bloom-form .bloom-submit { width: 100%; }
+.bloom-success { margin: 0; padding: 1.5rem; border-radius: 0.75rem; font-size: 1.375rem; line-height: 1.45; }
+.bl-card:has(.bloom-success) { align-self: center; padding-block: 3rem; }
+.bl-card:has(.bloom-success) h2 { display: none; }
+@media (min-width: 480px) {
+	.bloom-form .bloom-field:has(#bloom-intake-phone) { grid-column: span 4; }
+	.bloom-form .bloom-field:has(#bloom-intake-postcode) { grid-column: span 2; }
+	.bloom-form .bloom-field:has(#bloom-intake-funding_status), .bloom-form .bloom-field:has(#bloom-intake-call_time) { grid-column: span 3; }
+}
+
+/* ---------- Steps ---------- */
+.bl-steps, .bl-services, .bl-faq { padding-block: var(--gap); }
+.bl-steps { background: var(--wp--preset--color--soft); }
+.bl-steps ol { display: grid; gap: 2rem; margin: 2.5rem 0 0; padding: 0; list-style: none; counter-reset: step; }
+.bl-steps li { counter-increment: step; }
+.bl-steps li::before {
+	content: counter(step); display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-bottom: 1rem;
+	border-radius: 50% 50% 50% 0.35rem; background: var(--wp--preset--color--primary); color: #fff; font: 700 1.5rem/1 var(--wp--preset--font-family--display);
+}
+.bl-steps p { margin: 0.4rem 0 0; }
+
+/* ---------- Services ---------- */
+.bl-services__grid { display: grid; gap: 2.5rem; align-items: center; }
+.bl-services dl { margin: 1.5rem 0 2rem; }
+.bl-services dl div { display: grid; gap: 0 1.5rem; padding-block: 0.85rem; border-bottom: 1px solid #c9d8d4; }
+.bl-services dt { font-weight: 700; }
+.bl-services dd { margin: 0; }
+
+/* ---------- Questions ---------- */
+.bl-faq { padding-top: 0; }
+.bl-faq__list { display: grid; gap: 2rem 4rem; margin-top: 2.5rem; }
+.bl-faq p { margin: 0.5rem 0 0; }
+
+/* ---------- Closing call to action and footer ---------- */
+.bl-close { padding-block: clamp(2.5rem, 5vw, 4rem); background: var(--wp--preset--color--accent); color: #fff; }
+.bl-close h2 { color: #fff; }
+.bl-close__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; }
+.bl-close p { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0; }
+.bl-footer { padding-top: clamp(2.5rem, 5vw, 4rem); background: var(--wp--preset--color--primary-dark); color: #fff; font-size: 1.0625rem; }
+.bl-footer a { color: #fff; }
+.bl-footer .bl-logo { color: #f5a9c3; }
+.bl-footer .bl-logo span { color: #fff; }
+.bl-footer__grid { display: grid; gap: 2.25rem; padding-bottom: 3rem; }
+.bl-footer h2 { margin: 0 0 0.75rem; color: #fff; font-size: 1.25rem; }
+.bl-footer p, .bl-footer address { margin: 0 0 0.75rem; font-style: normal; }
+.bl-footer ul { margin: 0; padding: 0; list-style: none; }
+.bl-footer li a { display: inline-block; padding-block: 0.35rem; }
+.bl-footer__phone { font: 700 1.75rem/1.2 var(--wp--preset--font-family--display); text-decoration: none; }
+.bl-footer__base { padding-block: 1.25rem; border-top: 1px solid #ffffff33; }
+.bl-footer__base .bl-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; }
+.bl-footer__base p { margin: 0; }
+
+@media (min-width: 700px) {
+	.bl-steps ol { grid-template-columns: 1fr 1fr; }
+	.bl-faq__list, .bl-footer__grid { grid-template-columns: 1fr 1fr; }
+	.bl-services dl div { grid-template-columns: 12rem 1fr; }
+}
+@media (min-width: 1000px) {
+	.bl-nav { display: flex; }
+	.bl-hero__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 32rem); gap: 3.5rem; }
+	.bl-hero__actions { display: none; } /* The form is right beside the text. */
+	.bl-hero__pitch .bl-photo { position: relative; flex: 1 0 16rem; max-height: 30rem; }
+	.bl-hero__pitch .bl-photo img { position: absolute; inset: 0; height: 100%; object-position: 60% 35%; }
+	.bl-steps ol { grid-template-columns: repeat(4, 1fr); }
+	.bl-services__grid { grid-template-columns: 1fr 1fr; gap: 4.5rem; }
+	.bl-services__grid { grid-template-columns: 1.15fr 1fr; }
+	.bl-services .bl-photo img { aspect-ratio: 6 / 5; object-position: 85% 50%; }
+	.bl-faq__list { display: block; columns: 2; column-gap: 4.5rem; }
+	.bl-faq__list div { margin-bottom: 2rem; break-inside: avoid; }
+	.bl-footer__grid { grid-template-columns: 1.3fr 1.2fr 1.2fr 0.8fr; }
 }
